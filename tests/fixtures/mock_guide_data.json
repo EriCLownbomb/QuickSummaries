@@ -1,0 +1,265 @@
+{
+  "title": "מהימנות פנימית (Cronbach's Alpha) וקידוד פריטים הפוכים ב-SPSS",
+  "course_name": "שיטות מחקר כמותיות",
+  "subtitle": "מבחן עקביות פנימית, הפיכת סקאלה של פריטים שליליים ודיווח תוצאות לפי APA 7",
+  "objectives": [
+    "להבין מה מודד מדד Cronbach's Alpha וכיצד מספר הפריטים משפיע עליו.",
+    "לזהות מתי חובה לבצע קידוד מחדש (Recode) לפריטים מנוסחים הפוך לפני חישוב ממוצע.",
+    "להריץ את הבדיקה ב-SPSS דרך התפריט ודרך תחביר (Syntax) מבוקר.",
+    "לדווח ממצאי מהימנות בתקן APA 7 כולל התייחסות לנתונים חסרים."
+  ],
+  "admin_box": [
+    {
+      "type": "exam",
+      "title": "בוחן אמצע סמסטר",
+      "text": "הבוחן יתקיים בתאריך 15.01 בשעה 10:00 באולם 204 ויתמקד במהימנות ובסולמות מדידה."
+    },
+    {
+      "type": "assignment",
+      "title": "מטלה 3 — קידוד נתונים",
+      "text": "הגשה עד יום ראשון בחצות בפורטל הקורס בפורמט SPSS (.sav) + קובץ Syntax."
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-reliability",
+      "title": "עקביות פנימית ומדד Cronbach's Alpha",
+      "paragraphs": [
+        "כאשר אנו בונים שאלון מרובה פריטים, נבדוק שכל הפריטים מודדים את אותו מושג תיאורטי. מדד α = 0.85 מצביע על עקביות פנימית טובה, בעוד טווח העבודה המקובל למחקר הוא 0.70 <= α <= 0.90.",
+        "ב-SPSS נוכל לבדוק גם מה קורה אם נסיר פריט בודד. אם המתאם של פריט מול הסך הכולל הוא שלילי, למשל r = -0.74, סימן שהפריט מנוסח בכיוון ההפוך או שייך למימד אחר."
+      ],
+      "bullets": [
+        "הגדלת מספר הפריטים ב-5 פריטים עקביים נוטה להעלות את Cronbach's Alpha.",
+        "ערכים נמוכים מ-0.60 דורשים בחינה מחודשת של הפריטים והשוואה לערך סף שלילי כמו -2.5 בשאלוני קצה.",
+        "תמיד שומרים על שקיפות: ממוצע נמוך ב-15% (לעומת ירידה של -15% בקבוצת הביקורת) מדווח בנפרד."
+      ],
+      "callouts": [
+        {
+          "type": "warning",
+          "title": "טעות נפוצה במבחן",
+          "text": "אל תחשבו ממוצע של שאלון לפני שהפכתם פריטים שליליים! מתאם שלילי יוריד את Cronbach's Alpha דרמטית."
+        },
+        {
+          "type": "tip",
+          "title": "כלל אצבע לפריטים",
+          "text": "בדקו בעמודת Cronbach's Alpha if Item Deleted אם הסרת פריט מעלה משמעותית את המהימנות."
+        }
+      ],
+      "tables": [
+        {
+          "caption": "טבלת סף מהימנות מקובלת",
+          "headers": ["טווח α", "פרשנות", "המלצה"],
+          "rows": [
+            ["α >= 0.80", "טובה מאוד", "שמירה על כל הפריטים"],
+            ["0.70 <= α < 0.80", "מספקת", "בדיקת Item-Total Statistics"],
+            ["α < 0.60", "נמוכה", "בדיקת קידוד הפוך או פיצול גורמים"]
+          ],
+          "is_demo_data": true
+        }
+      ],
+      "software_examples": [
+        {
+          "title": "חישוב מהימנות ב-SPSS",
+          "menu_path": "Analyze -> Scale -> Reliability Analysis",
+          "syntax_code": "RELIABILITY\n  /VARIABLES=q1 q2_rev q3 q4\n  /SCALE('ALL VARIABLES') ALL\n  /MODEL=ALPHA\n  /STATISTICS=DESCRIPTIVE SCALE\n  /SUMMARY=TOTAL.",
+          "simulated_output_table": {
+            "caption": "פלט Reliability Statistics לדוגמה",
+            "headers": ["Cronbach's Alpha", "N of Items"],
+            "rows": [
+              ["0.842", "4"]
+            ],
+            "is_demo_data": true
+          },
+          "apa7_report": "המהימנות הפנימית של סולם שביעות הרצון נמצאה גבוהה (4 פריטים; α = 0.84, p < .001).",
+          "is_demo_data": true
+        }
+      ],
+      "details_accordions": [
+        {
+          "summary": "דוגמת תחביר ליצירת משתנה ממוצע ב-SPSS",
+          "content": "לאחר הפיכת הפריטים נחשב משתנה מסכם באמצעות הפקודה COMPUTE.",
+          "code_snippet": "COMPUTE satisfaction_mean = MEAN.3(q1, q2_rev, q3, q4).\nEXECUTE."
+        }
+      ],
+      "svg_diagram": "<svg viewBox=\"0 0 420 120\" role=\"img\" aria-label=\"תרשים זרימה להערכת מהימנות\"><rect x=\"10\" y=\"25\" width=\"115\" height=\"65\" rx=\"8\" fill=\"#e8f1f2\" stroke=\"#133e43\" stroke-width=\"2\"/><text x=\"67\" y=\"62\" text-anchor=\"middle\" font-size=\"13\" fill=\"#133e43\">1. הפיכת פריטים</text><line x1=\"125\" y1=\"57\" x2=\"155\" y2=\"57\" stroke=\"#133e43\" stroke-width=\"2\"/><rect x=\"155\" y=\"25\" width=\"115\" height=\"65\" rx=\"8\" fill=\"#fff7e2\" stroke=\"#9c6a08\" stroke-width=\"2\"/><text x=\"212\" y=\"62\" text-anchor=\"middle\" font-size=\"13\" fill=\"#133e43\">2. בדיקת α</text><line x1=\"270\" y1=\"57\" x2=\"300\" y2=\"57\" stroke=\"#133e43\" stroke-width=\"2\"/><rect x=\"300\" y=\"25\" width=\"110\" height=\"65\" rx=\"8\" fill=\"#e7f6ee\" stroke=\"#2a8555\" stroke-width=\"2\"/><text x=\"355\" y=\"62\" text-anchor=\"middle\" font-size=\"13\" fill=\"#133e43\">3. חישוב מדד</text></svg>"
+    },
+    {
+      "id": "sec-recode",
+      "title": "קידוד מחדש (Recode into Different Variables)",
+      "paragraphs": [
+        "כדי לא לדרוס את נתוני הגלם של file_survey_2026.sav, נשתמש בפקודה Transform -> Recode into Different Variables וניצור משתנה חדש עם סיומת _rev."
+      ],
+      "bullets": [
+        "בסולם ליקרט של 1 עד 5: ערך 1 הופך ל-5, וערך 5 הופך ל-1.",
+        "שמרו תמיד על המשתנה המקורי לבקרה."
+      ],
+      "callouts": [
+        {
+          "type": "rule",
+          "title": "נוסחה מהירה להפיכת סולם",
+          "text": "עבור סולם של 1 עד K, הערך ההפוך מחושב כ-(K + 1) פחות הציון המקורי."
+        }
+      ],
+      "tables": [],
+      "software_examples": [],
+      "details_accordions": [],
+      "svg_diagram": ""
+    }
+  ],
+  "interactive_labs": [
+    {
+      "type": "slider_calculator",
+      "id": "lab-alpha-calc",
+      "title": "מחשבון השפעת מספר הפריטים והמתאם על Cronbach's Alpha",
+      "description": "שנו את מספר הפריטים (k) ואת המתאם הממוצע ביניהם (r_bar) וראו כיצד α משתנה.",
+      "is_demo_data": true,
+      "inputs": [
+        { "id": "k", "label": "מספר פריטים (k)", "min": 2, "max": 20, "step": 1, "default": 4 },
+        { "id": "r_bar", "label": "מתאם ממוצע בין פריטים (r_bar)", "min": 0.1, "max": 0.9, "step": 0.05, "default": 0.5 }
+      ],
+      "formula_expr": "(k * r_bar) / (1 + (k - 1) * r_bar)",
+      "outputs": [
+        { "label": "Cronbach's Alpha (α)", "expr": "(k * r_bar) / (1 + (k - 1) * r_bar)" },
+        { "label": "אחוז שונות עקבית (%)", "expr": "round(((k * r_bar) / (1 + (k - 1) * r_bar)) * 100, 1)" }
+      ],
+      "bar_chart": true,
+      "interpretation_rules": [
+        { "max_val": 0.599, "text": "מהימנות נמוכה — יש לבדוק ניסוח פריטים או קידוד הפוך." },
+        { "max_val": 0.799, "text": "מהימנות מספקת למחקר ראשוני." },
+        { "max_val": 1.0, "text": "מהימנות גבוהה וטובה מאוד לכלי מדידה אקדמי." }
+      ]
+    },
+    {
+      "type": "classifier_scenarios",
+      "id": "lab-classifier",
+      "title": "סיווג מקרי מהימנות והיפוך פריטים",
+      "description": "בחרו את הפעולה המתאימה לכל ממצא בפלט התוכנה.",
+      "is_demo_data": true,
+      "scenarios": [
+        {
+          "name": "בדיקת שאלון חרדה",
+          "context": "בפלט Item-Total Statistics של 5 פריטים הופיעו הערכים הבאים:",
+          "items": [
+            {
+              "label": "פריט q3: Corrected Item-Total Correlation = -0.48",
+              "options": ["הפיכת קידוד (Recode)", "השארה כפי שהוא", "מחיקת כל השאלון"],
+              "correct_option": "הפיכת קידוד (Recode)",
+              "explanation": "מתאם שלילי מובהק מעיד לרוב על ניסוח הפוך של הפריט שיש להפוך לפני חישוב המדד."
+            },
+            {
+              "label": "פריט q5: α = 0.84 ובהסרה α = 0.85",
+              "options": ["השארה כפי שהוא", "הפיכת קידוד (Recode)", "הכפלת המדגם"],
+              "correct_option": "השארה כפי שהוא",
+              "explanation": "שיפור של 0.01 בלבד כאשר המהימנות כבר גבוהה (0.84) אינו מצדיק פגיעה בכיסוי התיאורטי."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table_coder_sim",
+      "id": "lab-recode-sim",
+      "title": "סימולטור הפיכת פריט שלילי (q2) ותחביר SPSS",
+      "description": "הפעילו את המתג כדי לראות כיצד הערכים בטבלה ופקודת ה-Syntax מתעדכנים בזמן אמת.",
+      "is_demo_data": true,
+      "controls": [
+        { "id": "reverse_q2", "label": "בצע היפוך קידוד לפריט q2 (סולם 1–5)", "type": "toggle", "default": false }
+      ],
+      "columns": [
+        { "key": "id", "label": "נבדק" },
+        { "key": "q1", "label": "q1 (חיובי)" },
+        { "key": "q2", "label": "q2 (שלילי)" }
+      ],
+      "sample_rows": [
+        { "id": "101", "q1": "5", "q2": "1" },
+        { "id": "102", "q1": "4", "q2": "2" },
+        { "id": "103", "q1": "2", "q2": "5" }
+      ],
+      "transform_rules": [
+        {
+          "target_col": "q2",
+          "when_control": "reverse_q2",
+          "equals": true,
+          "value_map": { "1": "5", "2": "4", "3": "3", "4": "2", "5": "1" }
+        }
+      ],
+      "syntax_template": "{{#if reverse_q2}}RECODE q2 (1=5) (2=4) (3=3) (4=2) (5=1) INTO q2_rev.\nCOMPUTE score = MEAN(q1, q2_rev).{{/if}}{{#unless reverse_q2}}COMPUTE score = MEAN(q1, q2). /* אזהרה: q2 טרם הופך! */{{/unless}}\nEXECUTE."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "חוקר חישב Cronbach's Alpha עבור 4 פריטים וקיבל α = 0.25, וגילה שאחד הפריטים מנוסח בהפוך. מה עליו לעשות?",
+      "options": [
+        { "text": "להשתמש ב-Recode into Different Variables ולהריץ שוב", "wrong_hint": "" },
+        { "text": "להכפיל את המדגם פי שניים כדי להעלות את α", "wrong_hint": "גודל המדגם N כמעט אינו משנה את α; הבעיה נובעת מכיוון קידוד הפוך." },
+        { "text": "לדווח על הממוצע כפי שהוא כי α הוא אופציונלי", "wrong_hint": "אסור לסכם פריטים שנספרים בכיוונים מנוגדים, הממוצע יהיה חסר משמעות." },
+        { "text": "לעבור למבחן Chi-Square", "wrong_hint": "Chi-Square בודק תלות בין משתנים שמיים, לא מהימנות פנימית." }
+      ],
+      "correct_index": 0,
+      "correct_explanation": "יש להפוך תחילה את הפריט ההפוך במשתנה חדש כדי לשמר את הנתון המקורי ואז לחשב מחדש את α."
+    },
+    {
+      "question": "בסולם ליקרט של 1 עד 7, לאיזה ערך ימופה הציון המקורי 2 לאחר היפוך?",
+      "options": [
+        { "text": "5", "wrong_hint": "5 היה מתאים לסולם של 1 עד 6, לא 1 עד 7." },
+        { "text": "6", "wrong_hint": "" },
+        { "text": "4", "wrong_hint": "4 הוא נקודת האמצע של סולם 1–7 והוא נשאר 4." },
+        { "text": "7", "wrong_hint": "7 הוא ההיפוך של 1, לא של 2." }
+      ],
+      "correct_index": 1,
+      "correct_explanation": "לפי הנוסחה (K + 1) - X: (7 + 1) - 2 = 6."
+    },
+    {
+      "question": "מדוע נעדיף Recode into Different Variables על פני Recode into Same Variables?",
+      "options": [
+        { "text": "כדי לא לדרוס את הנתונים הגולמיים המקוריים", "wrong_hint": "" },
+        { "text": "כי SPSS לא תומך בהפיכה באותו משתנה", "wrong_hint": "SPSS תומך בשתי האפשרויות, אך דריסת נתוני מקור מסוכנת." },
+        { "text": "כדי להפוך את המשתנה לשמי", "wrong_hint": "היפוך ערכים שומר על סולם הסדר/רווח." },
+        { "text": "כדי למחוק תצפיות חסרות", "wrong_hint": "קידוד מחדש אינו מוחק שורות מקובץ הנתונים." }
+      ],
+      "correct_index": 0,
+      "correct_explanation": "שמירה על נתוני הגלם מאפשרת בקרה, שחזור ותיקון טעויות מבלי לאבד מידע."
+    },
+    {
+      "question": "מה המשמעות אם הוספת פריטים עקביים מכפילה את אורך השאלון?",
+      "options": [
+        { "text": "מדד α יעלה כל עוד המתאם הבין-פריטי חיובי", "wrong_hint": "" },
+        { "text": "מדד α ירד בהכרח", "wrong_hint": "הוספת פריטים עקביים מעלה את α לפי נוסחת Spearman-Brown." },
+        { "text": "מדד α יגיע תמיד ל-1.00", "wrong_hint": "אלא אם כל הפריטים זהים לחלוטין (r=1), α יתקרב ל-1 אך לא יגיע בדיוק ל-1." },
+        { "text": "אין שום קשר בין מספר הפריטים ל-α", "wrong_hint": "מספר הפריטים k מופיע ישירות במונה ובמכנה של נוסחת Cronbach's Alpha." }
+      ],
+      "correct_index": 0,
+      "correct_explanation": "ככל שיש יותר פריטים בעלי מתאם חיובי, כך היחס בין השונות המשותפת לשונות הטעות גדל ו-α עולה."
+    },
+    {
+      "question": "איזה דיווח תואם תקן APA 7 עבור מדד מהימנות?",
+      "options": [
+        { "text": "α = 0.84", "wrong_hint": "" },
+        { "text": "Cronbach = 84%", "wrong_hint": "לא מדווחים α באחוזים אלא כשבר עשרוני." },
+        { "text": "p = 0.84", "wrong_hint": "p הוא ערך מובהקות סטטיסטית, לא מקדם מהימנות." },
+        { "text": "N = 0.84", "wrong_hint": "N מייצג מספר נבדקים שלם." }
+      ],
+      "correct_index": 0,
+      "correct_explanation": "מקדם Cronbach's Alpha מסומן באות α ומדווח כשבר עשרוני (בדרך כלל בשתי ספרות אחרי הנקודה)."
+    },
+    {
+      "question": "באיזה מצב פקודת MEAN.3(q1, q2, q3, q4) ב-SPSS תחזיר ערך תקף?",
+      "options": [
+        { "text": "כאשר לפחות 3 מתוך 4 הפריטים אינם חסרים", "wrong_hint": "" },
+        { "text": "רק כשכל 4 הפריטים מלאים", "wrong_hint": "הסיומת .3 מקלה ומאפשרת ממוצע גם אם חסר פריט אחד." },
+        { "text": "כאשר הממוצע גדול מ-3", "wrong_hint": "המספר 3 מציין מינימום ערכים תקפים, לא את גודל הממוצע." },
+        { "text": "רק למשתנים שמיים", "wrong_hint": "ממוצע מחושב למשתנים כמותיים בלבד." }
+      ],
+      "correct_index": 0,
+      "correct_explanation": "הסיומת .N ב-MEAN.N מציינת את המספר המינימלי של פריטים תקפים הנדרש לחישוב הממוצע."
+    }
+  ],
+  "checklist": [
+    "להוריד את קובץ התרגול file_survey_2026.sav מפורטל הקורס.",
+    "לזהות פריטים המנוסחים בשלילה ולרשום לעצמנו את שמות המשתנים.",
+    "לבצע Recode into Different Variables ולבדוק שסולם 1–5 התהפך כראוי.",
+    "להריץ Analyze -> Scale -> Reliability Analysis ולוודא α >= 0.70.",
+    "לחשב את המדד המסכם בעזרת MEAN.3 ולשמור את קובץ ה-Syntax.",
+    "להגיש את מטלה 3 עד יום ראשון בחצות."
+  ]
+}

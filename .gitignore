@@ -1,0 +1,30 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Local config & secrets
+.env
+cookies.txt
+
+# Runtime workspace & media artifacts
+workspace/
+*.mp3
+*.mp4
+*.m4a
+*.wav
+*.webm
+*.vtt
+*.srt
+
+# OS / IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

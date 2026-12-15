@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Zoom2Guide Lite — ממיר הרצאות Zoom למדריכי לימוד</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand-group">
+        <div class="brand-mark" aria-hidden="true">Z2G</div>
+        <div>
+          <h1 class="brand-title">Zoom2Guide Lite</h1>
+          <p class="brand-sub">תמלול מקומי חינמי + מדריכי HTML5 בעברית (עד 90% חיסכון בטוקנים)</p>
+        </div>
+      </div>
+
+      <div class="header-status-bar">
+        <span class="status-chip" id="chip-whisper" title="מנוע תמלול מקומי">Whisper: בודק...</span>
+        <span class="status-chip" id="chip-ffmpeg" title="סטטוס ffmpeg">ffmpeg: בודק...</span>
+        <span class="status-chip" id="chip-ai" title="ספק AI פעיל">AI: בודק...</span>
+        <span class="status-chip chip-tokens" id="chip-tokens" title="צריכת טוקנים מצטברת בתור">טוקנים: 0</span>
+        <button type="button" class="btn btn-gold" id="btn-open-settings">הגדרות</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- Missing ffmpeg banner -->
+    <div class="alert-banner alert-warning is-hidden" id="ffmpeg-warning-banner" role="alert">
+      <div>
+        <strong>שים לב — ffmpeg לא נמצא במערכת:</strong>
+        <span id="ffmpeg-warning-text"></span>
+      </div>
+    </div>
+
+    <!-- Missing AI Key banner (when not manual/ollama) -->
+    <div class="alert-banner alert-info is-hidden" id="ai-key-banner" role="status">
+      <div>
+        <strong>ספק ה-AI טרם הוגדר עם מפתח:</strong>
+        <span>ניתן להזין מפתח חינמי ב<button type="button" class="inline-link-btn" id="btn-banner-settings">הגדרות</button>, או לעבוד כבר עכשיו במצב <strong>Zero-API ידני (0 טוקנים)</strong>.</span>
+      </div>
+    </div>
+
+    <!-- Main Tabs -->
+    <nav class="tabs-bar" aria-label="ניווט ראשי">
+      <button type="button" class="tab-btn is-active" data-tab="queue">תור עיבוד והוספת הרצאות</button>
+      <button type="button" class="tab-btn" data-tab="library">ספריית הקורסים והמדריכים</button>
+    </nav>
+
+    <!-- TAB 1: Queue & Add Lectures -->
+    <section id="tab-queue" class="tab-panel is-active">
+      <div class="input-grid">
+        <!-- Batch Zoom Links Form -->
+        <div class="panel-card">
+          <div class="panel-head">
+            <h2>הוספת הקלטות Zoom באצווה (Batch)</h2>
+            <span class="badge-pill">תומך בסיסמאות ונקודות ביקורת</span>
+          </div>
+          <form id="batch-form">
+            <label class="field-label" for="batch-course">שם קורס ברירת מחדל</label>
+            <input type="text" id="batch-course" class="input-control" value="כללי" placeholder="למשל: שיטות מחקר">
+
+            <label class="field-label" for="batch-lines">קישורי Zoom (שורה לכל הרצאה)</label>
+            <textarea
+              id="batch-lines"
+              class="textarea-control"
+              rows="5"
+              dir="ltr"
+              placeholder="https://zoom.us/rec/share/...&#10;https://zoom.us/rec/share/... | Pass123 | שיטות מחקר | שיעור 4 - מהימנות"
+            ></textarea>
+            <div class="field-hint">פורמטים נתמכים: <code>URL</code> או <code>URL | Passcode | Course | Lesson</code></div>
+
+            <div class="checkbox-row">
+              <label class="check-label">
+                <input type="checkbox" id="batch-force-whisper">
+                <span>כפה תמלול מקומי (דלג על כתוביות Zoom)</span>
+              </label>
+              <label class="check-label">
+                <input type="checkbox" id="batch-manual-mode">
+                <span>מצב Zero-API ידני (0 טוקנים)</span>
+              </label>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-full" id="btn-submit-batch">הוסף לתור והתחל</button>
+          </form>
+        </div>
+
+        <!-- Local Upload Form -->
+        <div class="panel-card">
+          <div class="panel-head">
+            <h2>העלאת קובץ מקומי (גיבוי / תמלול קיים)</h2>
+            <span class="badge-pill">אודיו, וידאו או VTT/SRT/TXT</span>
+          </div>
+          <form id="upload-form">
+            <div class="upload-dropzone" id="upload-dropzone" tabindex="0" role="button" aria-label="בחירה או גרירת קובץ להעלאה">
+              <input type="file" id="upload-file" accept=".mp3,.mp4,.m4a,.wav,.webm,.ogg,.aac,.vtt,.srt,.txt" hidden>
+              <div class="dropzone-title" id="dropzone-label">גררו קובץ לכאן או לחצו לבחירה</div>
+              <div class="dropzone-sub">MP3, MP4, M4A, WAV, VTT, SRT, TXT</div>
+            </div>
+
+            <div class="two-col-fields">
+              <div>
+                <label class="field-label" for="upload-course">שם הקורס</label>
+                <input type="text" id="upload-course" class="input-control" value="כללי">
+              </div>
+              <div>
+                <label class="field-label" for="upload-lesson">שם השיעור</label>
+                <input type="text" id="upload-lesson" class="input-control" placeholder="אופציונלי (לפי שם הקובץ)">
+              </div>
+            </div>
+
+            <div class="checkbox-row">
+              <label class="check-label">
+                <input type="checkbox" id="upload-force-whisper">
+                <span>כפה תמלול מקומי</span>
+              </label>
+              <label class="check-label">
+                <input type="checkbox" id="upload-manual-mode">
+                <span>מצב Zero-API ידני (0 טוקנים)</span>
+              </label>
+            </div>
+
+            <button type="submit" class="btn btn-secondary btn-full" id="btn-submit-upload">העלה והוסף לתור</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Queue Monitor -->
+      <div class="panel-card queue-panel">
+        <div class="panel-head">
+          <div class="queue-title-row">
+            <h2>תור עיבוד בזמן אמת</h2>
+            <span class="rpm-pill is-hidden" id="rpm-banner" role="status" aria-live="polite"></span>
+          </div>
+          <div class="queue-actions-top">
+            <button type="button" class="btn btn-gold is-hidden" id="btn-resume-all">המשך הכל מהנקודה שבה נעצר</button>
+            <button type="button" class="btn btn-outline" id="btn-refresh-jobs">רענון</button>
+          </div>
+        </div>
+        <div id="jobs-list" class="jobs-list">
+          <div class="empty-state">התור ריק. הדביקו קישורי Zoom או העלו קובץ כדי להתחיל.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: Course Library -->
+    <section id="tab-library" class="tab-panel">
+      <div class="panel-card">
+        <div class="panel-head">
+          <h2>ספריית הקורסים והמדריכים השמורים</h2>
+          <div class="library-controls">
+            <input type="search" id="library-search" class="input-control search-input" placeholder="חיפוש קורס או שיעור...">
+            <button type="button" class="btn btn-outline" id="btn-refresh-library">רענון ספרייה</button>
+          </div>
+        </div>
+        <div id="library-container" class="library-container">
+          <div class="empty-state">אין עדיין שיעורים שמורים בתיקיית העבודה.</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- MODAL 1: Zero-API Manual Prompt & JSON Modal -->
+  <div class="modal-backdrop is-hidden" id="manual-modal" role="dialog" aria-modal="true" aria-labelledby="manual-modal-title">
+    <div class="modal-box modal-wide">
+      <div class="modal-header">
+        <div>
+          <h3 id="manual-modal-title">מצב Zero-API ידני (0 טוקנים)</h3>
+          <p class="modal-sub" id="manual-modal-sub"></p>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="manual-modal" aria-label="סגירה">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="manual-step">
+          <div class="manual-step-head">
+            <span>שלב 1: העתקת חבילת הפרומפט + התמליל הנקי</span>
+            <span class="badge-pill" id="manual-token-est">משוער: 0 טוקנים</span>
+          </div>
+          <p class="field-hint">הדביקו את החבילה בכל צ'אט AI חינמי בדפדפן, והעתיקו חזרה רק את ה-JSON שהצ'אט החזיר.</p>
+          <div class="manual-copy-row">
+            <button type="button" class="btn btn-primary" id="btn-copy-manual-prompt">העתק פרומפט מלא (מוכן להדבקה)</button>
+            <details class="mini-details">
+              <summary>הצגת תוכן הפרומפט המלא</summary>
+              <textarea id="manual-prompt-preview" class="textarea-control mono-small" rows="6" readonly></textarea>
+            </details>
+          </div>
+        </div>
+
+        <div class="manual-step">
+          <div class="manual-step-head">
+            <label for="manual-json-input">שלב 2: הדבקת ה-JSON שהוחזר וקומפילציה מקומית</label>
+            <span class="json-status-badge" id="manual-json-status">ממתין ל-JSON</span>
+          </div>
+          <textarea
+            id="manual-json-input"
+            class="textarea-control mono-small"
+            rows="10"
+            dir="ltr"
+            placeholder='{ "title": "...", "course_name": "...", "sections": [...], "quiz": [...], "checklist": [...] }'
+          ></textarea>
+          <div class="modal-footer-actions">
+            <button type="button" class="btn btn-gold" id="btn-compile-manual-json">קמפל מדריך מקומית (0 טוקנים)</button>
+            <button type="button" class="btn btn-outline" data-close-modal="manual-modal">סגירה</button>
+          </div>
+          <div class="alert-banner alert-error is-hidden" id="manual-error-box"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Settings Modal -->
+  <div class="modal-backdrop is-hidden" id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+    <div class="modal-box modal-wide">
+      <div class="modal-header">
+        <h3 id="settings-modal-title">הגדרות מערכת, ספקי AI וגישת Zoom</h3>
+        <button type="button" class="modal-close" data-close-modal="settings-modal" aria-label="סגירה">✕</button>
+      </div>
+      <form id="settings-form" class="modal-body">
+        <div class="settings-section">
+          <h4>ספק AI ליצירת JSON קומפקטי</h4>
+          <div class="two-col-fields">
+            <div>
+              <label class="field-label" for="set-ai-provider">ספק AI</label>
+              <select id="set-ai-provider" class="input-control">
+                <option value="gemini">Gemini API Free Tier (מומלץ)</option>
+                <option value="groq">Groq Free Tier (תואם OpenAI)</option>
+                <option value="openrouter">OpenRouter Free Models</option>
+                <option value="ollama">Ollama מקומי (0 עלות API)</option>
+                <option value="openai_compat">OpenAI-Compatible מותאם אישית</option>
+                <option value="manual">מצב Zero-API ידני (0 טוקנים תמיד)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="set-rpm-delay">השהיית RPM בין שיעורים (שניות)</label>
+              <input type="number" id="set-rpm-delay" class="input-control" min="0" max="600" value="15">
+            </div>
+          </div>
+
+          <!-- Provider specific panels -->
+          <div class="provider-fields" data-provider="gemini">
+            <div class="two-col-fields">
+              <div>
+                <label class="field-label" for="set-gemini-model">דגם Gemini</label>
+                <select id="set-gemini-model" class="input-control">
+                  <option value="gemini-4-hydrogen">gemini-4-hydrogen (ברירת מחדל)</option>
+                  <option value="gemini-3.8-flash">gemini-3.8-flash</option>
+                  <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="set-gemini-key">מפתח Gemini API <span class="key-badge" id="badge-gemini-key"></span></label>
+                <input type="password" id="set-gemini-key" class="input-control" dir="ltr" placeholder="הדביקו מפתח חדש לעדכון...">
+              </div>
+            </div>
+          </div>
+
+          <div class="provider-fields is-hidden" data-provider="groq">
+            <div class="two-col-fields">
+              <div>
+                <label class="field-label" for="set-groq-model">דגם Groq</label>
+                <input type="text" id="set-groq-model" class="input-control" dir="ltr">
+              </div>
+              <div>
+                <label class="field-label" for="set-groq-key">מפתח Groq API <span class="key-badge" id="badge-groq-key"></span></label>
+                <input type="password" id="set-groq-key" class="input-control" dir="ltr" placeholder="הדביקו מפתח חדש לעדכון...">
+              </div>
+            </div>
+          </div>
+
+          <div class="provider-fields is-hidden" data-provider="openrouter">
+            <div class="two-col-fields">
+              <div>
+                <label class="field-label" for="set-openrouter-model">דגם OpenRouter</label>
+                <input type="text" id="set-openrouter-model" class="input-control" dir="ltr">
+              </div>
+              <div>
+                <label class="field-label" for="set-openrouter-key">מפתח OpenRouter API <span class="key-badge" id="badge-openrouter-key"></span></label>
+                <input type="password" id="set-openrouter-key" class="input-control" dir="ltr" placeholder="הדביקו מפתח חדש לעדכון...">
+              </div>
+            </div>
+          </div>
+
+          <div class="provider-fields is-hidden" data-provider="ollama">
+            <div class="two-col-fields">
+              <div>
+                <label class="field-label" for="set-ollama-url">Ollama Base URL</label>
+                <input type="text" id="set-ollama-url" class="input-control" dir="ltr">
+              </div>
+              <div>
+                <label class="field-label" for="set-ollama-model">שם מודל ב-Ollama</label>
+                <input type="text" id="set-ollama-model" class="input-control" dir="ltr">
+              </div>
+            </div>
+          </div>
+
+          <div class="provider-fields is-hidden" data-provider="openai_compat">
+            <div class="two-col-fields">
+              <div>
+                <label class="field-label" for="set-compat-url">Base URL</label>
+                <input type="text" id="set-compat-url" class="input-control" dir="ltr">
+              </div>
+              <div>
+                <label class="field-label" for="set-compat-model">שם מודל</label>
+                <input type="text" id="set-compat-model" class="input-control" dir="ltr">
+              </div>
+            </div>
+            <div>
+              <label class="field-label" for="set-compat-key">API Key <span class="key-badge" id="badge-compat-key"></span></label>
+              <input type="password" id="set-compat-key" class="input-control" dir="ltr" placeholder="אופציונלי">
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h4>תמלול מקומי וחיסכון באודיו</h4>
+          <div class="two-col-fields">
+            <div>
+              <label class="field-label" for="set-trans-engine">מנוע תמלול</label>
+              <select id="set-trans-engine" class="input-control">
+                <option value="local_whisper">Whisper מקומי (100% חינם אופליין)</option>
+                <option value="groq_whisper">Groq Whisper API (דורש מפתח Groq)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="set-whisper-model">מודל faster-whisper</label>
+              <input type="text" id="set-whisper-model" class="input-control" dir="ltr">
+            </div>
+          </div>
+          <div class="two-col-fields">
+            <div>
+              <label class="field-label" for="set-whisper-lang">שפת תמלול</label>
+              <input type="text" id="set-whisper-lang" class="input-control" dir="ltr" value="he">
+            </div>
+            <div class="checkbox-col">
+              <label class="check-label">
+                <input type="checkbox" id="set-prefer-captions" checked>
+                <span>בדוק כתוביות Zoom מובנות תחילה (0 מחשוב)</span>
+              </label>
+              <label class="check-label">
+                <input type="checkbox" id="set-trim-silence" checked>
+                <span>חתוך שקט מת באודיו (ffmpeg silenceremove)</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h4>גישה להקלטות Zoom מוגנות (Cookies)</h4>
+          <div class="two-col-fields">
+            <div>
+              <label class="field-label" for="set-cookies-browser">שאיבת עוגיות מדפדפן</label>
+              <select id="set-cookies-browser" class="input-control">
+                <option value="">ללא</option>
+                <option value="chrome">Chrome</option>
+                <option value="edge">Edge</option>
+                <option value="firefox">Firefox</option>
+                <option value="brave">Brave</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="cookies-file-input">העלאת קובץ cookies.txt <span class="key-badge" id="badge-cookies-file"></span></label>
+              <input type="file" id="cookies-file-input" class="input-control" accept=".txt">
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer-actions">
+          <button type="submit" class="btn btn-primary">שמירת הגדרות</button>
+          <button type="button" class="btn btn-outline" data-close-modal="settings-modal">סגירה</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 3: Guide Preview Modal -->
+  <div class="modal-backdrop is-hidden" id="preview-modal" role="dialog" aria-modal="true" aria-labelledby="preview-modal-title">
+    <div class="modal-box modal-fullscreen">
+      <div class="modal-header">
+        <h3 id="preview-modal-title">תצוגה מקדימה של המדריך</h3>
+        <div class="preview-header-actions">
+          <a id="preview-open-tab" class="btn btn-secondary" target="_blank" rel="noopener">פתיחה בלשונית חדשה</a>
+          <a id="preview-download-link" class="btn btn-gold">הורדת guide.html</a>
+          <button type="button" class="modal-close" data-close-modal="preview-modal" aria-label="סגירה">✕</button>
+        </div>
+      </div>
+      <div class="preview-frame-wrap">
+        <iframe id="preview-iframe" title="תצוגה מקדימה של המדריך"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: Clean Transcript Viewer Modal -->
+  <div class="modal-backdrop is-hidden" id="transcript-modal" role="dialog" aria-modal="true" aria-labelledby="transcript-modal-title">
+    <div class="modal-box modal-wide">
+      <div class="modal-header">
+        <h3 id="transcript-modal-title">תמליל נקי ודחוס</h3>
+        <button type="button" class="modal-close" data-close-modal="transcript-modal" aria-label="סגירה">✕</button>
+      </div>
+      <div class="modal-body">
+        <textarea id="transcript-viewer-text" class="textarea-control" rows="16" readonly></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

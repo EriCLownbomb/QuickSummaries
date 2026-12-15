@@ -1,0 +1,2706 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ title_raw }} — {{ course_name_raw }}</title>
+  <style>
+    :root {
+      --bg-paper: #f5f4ed;
+      --bg-card: #ffffff;
+      --bg-soft: #f0eee3;
+      --bg-code: #0f2b2e;
+      --ink-main: #182426;
+      --ink-muted: #4b5c5e;
+      --teal-deep: #133e43;
+      --teal-mid: #1d575e;
+      --teal-tint: #e8f1f2;
+      --gold-warm: #ffd178;
+      --gold-deep: #9c6a08;
+      --gold-soft: #fff7e2;
+      --border-soft: #e2dfd1;
+      --ok-bg: #e7f6ee;
+      --ok-border: #2a8555;
+      --ok-ink: #175736;
+      --err-bg: #fdeeee;
+      --err-border: #c23b3b;
+      --err-ink: #841d1d;
+      --warn-bg: #fff6e5;
+      --warn-border: #c98617;
+      --shadow-card: 0 2px 10px rgba(19, 62, 67, 0.06), 0 1px 3px rgba(19, 62, 67, 0.04);
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 6px;
+      --font-sans: 'Heebo', 'Rubik', 'Segoe UI', 'Arial Hebrew', 'Noto Sans Hebrew', system-ui, -apple-system, sans-serif;
+      --font-mono: ui-monospace, 'Cascadia Code', 'Fira Code', Consolas, 'Courier New', monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 72px;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-paper);
+      color: var(--ink-main);
+      font-family: var(--font-sans);
+      font-size: 16.5px;
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    :focus-visible {
+      outline: 3px solid #d99b26;
+      outline-offset: 2px;
+    }
+
+    .skip-link {
+      position: fixed;
+      top: -120px;
+      right: 16px;
+      z-index: 9999;
+      background: var(--teal-deep);
+      color: #ffffff;
+      padding: 10px 18px;
+      border-radius: var(--radius-sm);
+      font-weight: 700;
+      text-decoration: none;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      transition: top 0.15s ease;
+    }
+    .skip-link:focus {
+      top: 12px;
+    }
+
+    /* Reading progress bar */
+    .reading-progress {
+      position: fixed;
+      top: 0;
+      right: 0;
+      left: 0;
+      height: 4px;
+      background: rgba(19, 62, 67, 0.1);
+      z-index: 1000;
+    }
+    .reading-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--teal-deep), var(--gold-warm));
+      transition: width 0.1s linear;
+    }
+
+    /* Layout shell */
+    .page-shell {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+      display: grid;
+      grid-template-columns: 260px minmax(0, 1fr);
+      gap: 28px;
+      align-items: start;
+    }
+
+    /* Mobile TOC bar */
+    .toc-mobile {
+      display: none;
+      position: sticky;
+      top: 4px;
+      z-index: 900;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border-soft);
+      padding: 10px 14px;
+      box-shadow: 0 2px 8px rgba(19, 62, 67, 0.08);
+    }
+    .toc-mobile-scroll {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: thin;
+      padding-bottom: 2px;
+    }
+    .toc-mobile a {
+      flex: 0 0 auto;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--teal-deep);
+      background: var(--bg-soft);
+      padding: 5px 12px;
+      border-radius: 999px;
+      text-decoration: none;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .toc-mobile a.is-active {
+      background: var(--teal-deep);
+      color: #ffffff;
+    }
+
+    /* Desktop Sticky TOC */
+    .toc-sidebar {
+      position: sticky;
+      top: 24px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      padding: 18px 16px;
+      box-shadow: var(--shadow-card);
+      max-height: calc(100vh - 48px);
+      overflow-y: auto;
+    }
+    .toc-title {
+      margin: 0 0 12px;
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: var(--teal-deep);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--gold-warm);
+    }
+    .toc-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .toc-list a {
+      display: block;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      color: var(--ink-muted);
+      text-decoration: none;
+      font-size: 0.9rem;
+      line-height: 1.4;
+      border-right: 3px solid transparent;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .toc-list a:hover {
+      background: var(--bg-soft);
+      color: var(--teal-deep);
+    }
+    .toc-list a.is-active {
+      background: var(--teal-tint);
+      color: var(--teal-deep);
+      font-weight: 700;
+      border-right-color: var(--teal-deep);
+    }
+
+    /* Main Column */
+    .guide-main {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* Hero Header */
+    .hero-card {
+      background: linear-gradient(135deg, #133e43 0%, #1b5259 100%);
+      color: #ffffff;
+      border-radius: var(--radius-lg);
+      padding: 28px 30px;
+      box-shadow: 0 8px 24px rgba(19, 62, 67, 0.16);
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-card::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 5px;
+      background: var(--gold-warm);
+    }
+    .hero-top-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .course-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 209, 120, 0.2);
+      color: var(--gold-warm);
+      border: 1px solid rgba(255, 209, 120, 0.45);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+    .print-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      padding: 7px 14px;
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+    .print-btn:hover {
+      background: rgba(255, 255, 255, 0.24);
+    }
+    .hero-card h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.55rem, 2.6vw, 2.15rem);
+      line-height: 1.28;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+    .hero-subtitle {
+      margin: 0 0 18px;
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 1.05rem;
+    }
+    .hero-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.85rem;
+      color: rgba(255, 255, 255, 0.92);
+    }
+    .hero-stat-pill {
+      background: rgba(0, 0, 0, 0.18);
+      padding: 4px 11px;
+      border-radius: 999px;
+    }
+
+    /* Generic Card */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      padding: 24px 26px;
+      box-shadow: var(--shadow-card);
+    }
+    .card-title {
+      margin: 0 0 14px;
+      font-size: 1.32rem;
+      font-weight: 800;
+      color: var(--teal-deep);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--bg-soft);
+    }
+    .section-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--teal-deep);
+      color: var(--gold-warm);
+      font-size: 0.92rem;
+      font-weight: 800;
+      margin-left: 10px;
+      flex-shrink: 0;
+    }
+    .card-title-inner {
+      display: flex;
+      align-items: center;
+    }
+
+    /* Demo Badge */
+    .demo-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--gold-soft);
+      color: var(--gold-deep);
+      border: 1px solid #ecc678;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    /* Objectives */
+    .objectives-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 10px;
+    }
+    .objectives-list li {
+      background: var(--bg-paper);
+      border: 1px solid var(--border-soft);
+      border-right: 4px solid var(--teal-deep);
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.96rem;
+    }
+
+    /* Admin Box */
+    .admin-box {
+      background: #fffaf0;
+      border: 1px solid #ebd096;
+      border-right: 5px solid var(--gold-deep);
+      border-radius: var(--radius-lg);
+      padding: 20px 24px;
+      box-shadow: var(--shadow-card);
+    }
+    .admin-box-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      color: #6b4600;
+      font-size: 1.08rem;
+      margin-bottom: 12px;
+    }
+    .admin-items {
+      display: grid;
+      gap: 10px;
+    }
+    .admin-item {
+      background: #ffffff;
+      border: 1px solid #efe0bd;
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+    }
+    .admin-item-tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 800;
+      background: var(--gold-warm);
+      color: var(--teal-deep);
+      padding: 1px 8px;
+      border-radius: 999px;
+      margin-left: 8px;
+    }
+
+    /* Content prose */
+    .prose-p {
+      margin: 0 0 12px;
+    }
+    .prose-p:last-child {
+      margin-bottom: 0;
+    }
+    .bullet-list {
+      margin: 12px 0;
+      padding-right: 22px;
+    }
+    .bullet-list li {
+      margin-bottom: 7px;
+    }
+    .bullet-list li::marker {
+      color: var(--teal-deep);
+    }
+
+    /* Callouts */
+    .callouts-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin: 16px 0;
+    }
+    .callout {
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      border: 1px solid var(--border-soft);
+      border-right-width: 5px;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+    .callout-icon {
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .callout-tip { background: #eef8f5; border-color: #b7dfd2; border-right-color: #1f7a5c; }
+    .callout-warning { background: #fef3f2; border-color: #f3c4c0; border-right-color: #b8322f; }
+    .callout-rule { background: #eef4f6; border-color: #bdd4da; border-right-color: var(--teal-deep); }
+    .callout-example { background: var(--gold-soft); border-color: #eed69c; border-right-color: #b67a0d; }
+    .callout-note, .callout-info { background: #f4f4ef; border-color: #d7d5c7; border-right-color: #5d6f71; }
+    .callout-title {
+      font-weight: 800;
+      margin-bottom: 3px;
+      color: var(--teal-deep);
+    }
+
+    /* Tables */
+    .table-wrap {
+      margin: 16px 0;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      overflow-x: auto;
+      background: #ffffff;
+    }
+    .table-header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--bg-soft);
+      border-bottom: 1px solid var(--border-soft);
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: var(--teal-deep);
+    }
+    table.guide-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.93rem;
+    }
+    table.guide-table th {
+      background: #f8f7f2;
+      color: var(--teal-deep);
+      font-weight: 800;
+      text-align: right;
+      padding: 10px 13px;
+      border-bottom: 2px solid var(--border-soft);
+    }
+    table.guide-table td {
+      padding: 9px 13px;
+      border-bottom: 1px solid #efede3;
+      vertical-align: top;
+    }
+    table.guide-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+    table.guide-table tbody tr:nth-child(even) {
+      background: #fcfbf8;
+    }
+
+    /* Software Examples */
+    .software-card {
+      margin: 18px 0;
+      border: 1px solid #cfe0e2;
+      border-radius: var(--radius-md);
+      background: #f8fbfb;
+      padding: 16px 18px;
+    }
+    .software-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .software-title {
+      font-weight: 800;
+      color: var(--teal-deep);
+      font-size: 1rem;
+    }
+    .menu-path-box {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: #ffffff;
+      border: 1px solid #cde0e2;
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.9rem;
+      margin-bottom: 12px;
+    }
+    .menu-path-label {
+      font-weight: 700;
+      color: var(--teal-deep);
+    }
+
+    /* Code Block + Copy */
+    .code-block-wrap {
+      margin: 10px 0;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 1px solid #163d42;
+      background: var(--bg-code);
+    }
+    .code-block-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 12px;
+      background: #0a2023;
+      color: #d6e8ea;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .copy-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255, 209, 120, 0.16);
+      color: var(--gold-warm);
+      border: 1px solid rgba(255, 209, 120, 0.4);
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .copy-btn:hover {
+      background: rgba(255, 209, 120, 0.28);
+    }
+    .copy-btn.is-copied {
+      background: var(--ok-border);
+      border-color: var(--ok-border);
+      color: #ffffff;
+    }
+    pre.code-pre {
+      margin: 0;
+      padding: 14px 16px;
+      overflow-x: auto;
+      direction: ltr;
+      text-align: left;
+      color: #edf6f7;
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .apa-box {
+      margin-top: 12px;
+      background: #ffffff;
+      border: 1px solid #d5e2e4;
+      border-right: 4px solid var(--teal-mid);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+    }
+    .apa-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: var(--teal-deep);
+    }
+    .copy-btn-light {
+      background: var(--teal-tint);
+      color: var(--teal-deep);
+      border: 1px solid #b9d2d6;
+      padding: 3px 9px;
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .copy-btn-light:hover {
+      background: #d7e9ec;
+    }
+
+    /* Details Accordions */
+    details.guide-details {
+      margin: 12px 0;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      background: #fcfcf9;
+      overflow: hidden;
+    }
+    details.guide-details summary {
+      padding: 12px 16px;
+      font-weight: 700;
+      color: var(--teal-deep);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    details.guide-details summary::-webkit-details-marker {
+      display: none;
+    }
+    details.guide-details summary::after {
+      content: "▾";
+      font-size: 1rem;
+      transition: transform 0.2s ease;
+    }
+    details.guide-details[open] summary {
+      background: var(--bg-soft);
+      border-bottom: 1px solid var(--border-soft);
+    }
+    details.guide-details[open] summary::after {
+      transform: rotate(180deg);
+    }
+    .details-body {
+      padding: 14px 16px;
+    }
+
+    /* SVG Diagram figure */
+    .diagram-figure {
+      margin: 18px 0 6px;
+      padding: 16px;
+      background: #fcfbf7;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      text-align: center;
+    }
+    .diagram-figure svg {
+      max-width: 100%;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+    }
+
+    /* Interactive Labs */
+    .lab-card {
+      border: 1px solid #c9dce0;
+      border-top: 4px solid var(--teal-deep);
+    }
+    .lab-desc {
+      margin: 0 0 16px;
+      color: var(--ink-muted);
+    }
+    .lab-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 18px;
+      align-items: start;
+    }
+    .lab-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: var(--bg-paper);
+      padding: 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-soft);
+    }
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .slider-row-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+    .slider-val-pill {
+      background: var(--teal-deep);
+      color: var(--gold-warm);
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-variant-numeric: tabular-nums;
+      direction: ltr;
+    }
+    input[type="range"].lab-range {
+      width: 100%;
+      accent-color: var(--teal-deep);
+      cursor: pointer;
+    }
+    .lab-outputs {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .lab-metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+    }
+    .lab-metric-box {
+      background: var(--teal-tint);
+      border: 1px solid #c3dbdf;
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      text-align: center;
+    }
+    .lab-metric-label {
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+      font-weight: 600;
+    }
+    .lab-metric-val {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--teal-deep);
+      font-variant-numeric: tabular-nums;
+      direction: ltr;
+    }
+    .lab-interpretation {
+      background: var(--gold-soft);
+      border: 1px solid #ebd096;
+      border-right: 4px solid var(--gold-deep);
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-weight: 600;
+      font-size: 0.93rem;
+    }
+    .lab-svg-wrap {
+      background: #ffffff;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+    }
+    .lab-svg-wrap svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .btn-secondary {
+      background: #ffffff;
+      color: var(--teal-deep);
+      border: 1px solid #b5cccf;
+      padding: 7px 14px;
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      align-self: flex-start;
+    }
+    .btn-secondary:hover {
+      background: var(--teal-tint);
+    }
+    .btn-primary {
+      background: var(--teal-deep);
+      color: #ffffff;
+      border: 1px solid var(--teal-deep);
+      padding: 8px 16px;
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary:hover {
+      background: var(--teal-mid);
+    }
+
+    /* Classifier Scenarios */
+    .scenario-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .scenario-tab {
+      background: var(--bg-soft);
+      color: var(--ink-main);
+      border: 1px solid var(--border-soft);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .scenario-tab.is-active {
+      background: var(--teal-deep);
+      color: var(--gold-warm);
+      border-color: var(--teal-deep);
+    }
+    .scenario-context {
+      background: var(--bg-paper);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      font-size: 0.94rem;
+    }
+    .classifier-item {
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      background: #ffffff;
+    }
+    .classifier-item-label {
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .classifier-opts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .classifier-opt-btn {
+      background: var(--bg-soft);
+      color: var(--ink-main);
+      border: 1px solid #d4d0bf;
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .classifier-opt-btn.is-correct {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok-ink);
+      font-weight: 800;
+    }
+    .classifier-opt-btn.is-wrong {
+      background: var(--err-bg);
+      border-color: var(--err-border);
+      color: var(--err-ink);
+    }
+    .classifier-feedback {
+      margin-top: 8px;
+      font-size: 0.88rem;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+    }
+    .classifier-feedback.is-ok {
+      background: var(--ok-bg);
+      color: var(--ok-ink);
+    }
+    .classifier-feedback.is-bad {
+      background: var(--err-bg);
+      color: var(--err-ink);
+    }
+
+    /* Table Coder Simulator */
+    .coder-controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      background: var(--bg-paper);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+    .coder-control-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      background: #ffffff;
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-soft);
+    }
+    .coder-control-item select, .coder-control-item input[type="number"] {
+      font-family: inherit;
+      padding: 4px 8px;
+      border-radius: 4px;
+      border: 1px solid #b5c6c8;
+    }
+    .cell-transformed {
+      background: #fff4d6 !important;
+      font-weight: 800;
+      color: var(--teal-deep);
+    }
+    .cell-old {
+      text-decoration: line-through;
+      color: var(--ink-muted);
+      font-weight: 400;
+      margin-left: 6px;
+      font-size: 0.84rem;
+    }
+
+    /* Quiz Engine */
+    .quiz-score-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--bg-paper);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      margin-bottom: 18px;
+    }
+    .quiz-progress-track {
+      flex: 1 1 200px;
+      height: 10px;
+      background: #e1dfd3;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .quiz-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--teal-deep);
+      transition: width 0.25s ease;
+    }
+    .quiz-question-card {
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      margin-bottom: 14px;
+      background: #ffffff;
+    }
+    .quiz-q-title {
+      font-weight: 800;
+      color: var(--teal-deep);
+      margin-bottom: 10px;
+      font-size: 1.02rem;
+    }
+    .quiz-options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .quiz-option-label {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 9px 12px;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      background: #fcfcf9;
+      transition: background-color 0.12s ease, border-color 0.12s ease;
+    }
+    .quiz-option-label:hover {
+      background: var(--bg-soft);
+    }
+    .quiz-option-label.is-selected-correct {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok-ink);
+      font-weight: 700;
+    }
+    .quiz-option-label.is-selected-wrong {
+      background: var(--err-bg);
+      border-color: var(--err-border);
+      color: var(--err-ink);
+    }
+    .quiz-option-label.is-revealed-correct {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+    }
+    .quiz-feedback {
+      margin-top: 10px;
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      font-size: 0.93rem;
+      display: none;
+    }
+    .quiz-feedback.is-visible {
+      display: block;
+    }
+    .quiz-feedback.is-ok {
+      background: var(--ok-bg);
+      border: 1px solid var(--ok-border);
+      color: var(--ok-ink);
+    }
+    .quiz-feedback.is-wrong {
+      background: var(--err-bg);
+      border: 1px solid var(--err-border);
+      color: var(--err-ink);
+    }
+    .quiz-feedback-right-box {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed rgba(0, 0, 0, 0.2);
+      color: var(--ink-main);
+    }
+
+    /* Checklist */
+    .checklist-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: var(--teal-deep);
+    }
+    .checklist-items {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .checklist-item label {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 14px;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-sm);
+      background: #fcfcf9;
+      cursor: pointer;
+    }
+    .checklist-item input[type="checkbox"] {
+      margin-top: 4px;
+      width: 18px;
+      height: 18px;
+      accent-color: var(--teal-deep);
+      flex-shrink: 0;
+    }
+    .checklist-item.is-done label {
+      background: var(--ok-bg);
+      border-color: #a9d5bc;
+      text-decoration: line-through;
+      color: var(--ink-muted);
+    }
+
+    .sr-live {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+
+    /* Print Answer Key (hidden on screen) */
+    .print-answer-key {
+      display: none;
+    }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .page-shell {
+        grid-template-columns: 1fr;
+        padding-top: 16px;
+      }
+      .toc-sidebar {
+        display: none;
+      }
+      .toc-mobile {
+        display: block;
+      }
+      .card {
+        padding: 18px 16px;
+      }
+      .hero-card {
+        padding: 22px 18px;
+      }
+    }
+
+    /* Print Stylesheet */
+    @media print {
+      body {
+        background: #ffffff;
+        color: #000000;
+        font-size: 11pt;
+        line-height: 1.5;
+      }
+      .reading-progress,
+      .toc-sidebar,
+      .toc-mobile,
+      .skip-link,
+      .print-btn,
+      .copy-btn,
+      .copy-btn-light,
+      .btn-primary,
+      .btn-secondary,
+      .lab-controls,
+      .coder-controls-bar,
+      .scenario-tabs,
+      .quiz-actions,
+      .checklist-reset-btn,
+      .no-print {
+        display: none !important;
+      }
+      .page-shell {
+        display: block;
+        max-width: 100%;
+        padding: 0;
+      }
+      .hero-card {
+        background: #ffffff !important;
+        color: #000000 !important;
+        border: 2px solid #133e43;
+        box-shadow: none;
+      }
+      .course-badge {
+        color: #133e43 !important;
+        border-color: #133e43 !important;
+        background: #f0f5f5 !important;
+      }
+      .hero-subtitle, .hero-stats {
+        color: #222222 !important;
+      }
+      .card, .admin-box {
+        box-shadow: none;
+        break-inside: avoid-page;
+        page-break-inside: avoid;
+      }
+      pre.code-pre {
+        background: #f4f6f6 !important;
+        color: #000000 !important;
+        border: 1px solid #999999;
+      }
+      .code-block-bar {
+        background: #e9eded !important;
+        color: #000000 !important;
+      }
+      .print-answer-key {
+        display: block !important;
+        page-break-before: always;
+        break-before: page;
+        margin-top: 24px;
+        border: 2px solid #133e43;
+        border-radius: 10px;
+        padding: 18px 20px;
+      }
+      .print-key-item {
+        margin-bottom: 14px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid #cccccc;
+        break-inside: avoid;
+      }
+      .print-key-item:last-child {
+        border-bottom: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">דילוג לתוכן הראשי</a>
+
+  <div class="reading-progress" aria-hidden="true">
+    <div class="reading-progress-fill" id="reading-progress-fill"></div>
+  </div>
+
+  <!-- Mobile Sticky TOC -->
+  <nav class="toc-mobile" aria-label="תוכן עניינים מהיר">
+    <div class="toc-mobile-scroll" id="toc-mobile-links">
+      {% for sec in sections %}
+      <a href="#{{ sec.id }}">{{ sec.title }}</a>
+      {% endfor %}
+      {% for lab in labs_meta %}
+      <a href="#{{ lab.dom_id }}">{{ lab.title }}</a>
+      {% endfor %}
+      {% if quiz_rendered %}
+      <a href="#sec-quiz">בוחן יישום</a>
+      {% endif %}
+      {% if checklist %}
+      <a href="#sec-checklist">משימות לשיעור הבא</a>
+      {% endif %}
+    </div>
+  </nav>
+
+  <div class="page-shell">
+    <!-- Desktop Sticky TOC -->
+    <aside class="toc-sidebar" aria-label="תוכן עניינים">
+      <h2 class="toc-title">תוכן המדריך</h2>
+      <ul class="toc-list" id="toc-desktop-links">
+        {% if objectives %}
+        <li><a href="#sec-objectives">מטרות השיעור</a></li>
+        {% endif %}
+        {% for sec in sections %}
+        <li><a href="#{{ sec.id }}">{{ loop.index }}. {{ sec.title }}</a></li>
+        {% endfor %}
+        {% for lab in labs_meta %}
+        <li><a href="#{{ lab.dom_id }}">מעבדה: {{ lab.title }}</a></li>
+        {% endfor %}
+        {% if quiz_rendered %}
+        <li><a href="#sec-quiz">בוחן יישום (רמת מבחן)</a></li>
+        {% endif %}
+        {% if checklist %}
+        <li><a href="#sec-checklist">צ'ק-ליסט לשיעור הבא</a></li>
+        {% endif %}
+      </ul>
+    </aside>
+
+    <!-- Main Study Guide Content -->
+    <main class="guide-main" id="main-content" tabindex="-1">
+      <header class="hero-card">
+        <div class="hero-top-row">
+          <span class="course-badge">{{ course_name }}</span>
+          <button type="button" class="print-btn no-print" id="btn-print-guide">הדפסה / שמירה כ-<bdi dir="ltr">PDF</bdi></button>
+        </div>
+        <h1>{{ title }}</h1>
+        {% if subtitle %}
+        <p class="hero-subtitle">{{ subtitle }}</p>
+        {% endif %}
+        <div class="hero-stats">
+          <span class="hero-stat-pill">{{ sections | length }} נושאים</span>
+          {% if labs_meta %}
+          <span class="hero-stat-pill">{{ labs_meta | length }} מעבדות אינטראקטיביות</span>
+          {% endif %}
+          {% if quiz_rendered %}
+          <span class="hero-stat-pill">{{ quiz_rendered | length }} שאלות מבחן</span>
+          {% endif %}
+          {% if checklist %}
+          <span class="hero-stat-pill">{{ checklist | length }} משימות הכנה</span>
+          {% endif %}
+        </div>
+      </header>
+
+      {% if admin_box %}
+      <section class="admin-box" aria-label="הודעות מנהלתיות ובחינות">
+        <div class="admin-box-header">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+          </svg>
+          <span>מידע מנהלתי קריטי (מבחנים, מטלות ונוכחות)</span>
+        </div>
+        <div class="admin-items">
+          {% for item in admin_box %}
+          <div class="admin-item">
+            <div>
+              <span class="admin-item-tag">
+                {% if item.type == 'exam' %}מבחן
+                {% elif item.type == 'assignment' %}מטלה
+                {% elif item.type == 'logistics' %}לוגיסטיקה
+                {% else %}עדכון{% endif %}
+              </span>
+              <strong>{{ item.title }}</strong>
+            </div>
+            <div>{{ item.text }}</div>
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
+
+      {% if objectives %}
+      <section class="card" id="sec-objectives">
+        <h2 class="card-title">
+          <span class="card-title-inner">מטרות השיעור</span>
+        </h2>
+        <ul class="objectives-list">
+          {% for obj in objectives %}
+          <li>{{ obj }}</li>
+          {% endfor %}
+        </ul>
+      </section>
+      {% endif %}
+
+      {% for sec in sections %}
+      <section class="card" id="{{ sec.id }}">
+        <h2 class="card-title">
+          <span class="card-title-inner">
+            <span class="section-num">{{ loop.index }}</span>
+            <span>{{ sec.title }}</span>
+          </span>
+        </h2>
+
+        {% for p in sec.paragraphs %}
+        <p class="prose-p">{{ p }}</p>
+        {% endfor %}
+
+        {% if sec.bullets %}
+        <ul class="bullet-list">
+          {% for b in sec.bullets %}
+          <li>{{ b }}</li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+
+        {% if sec.callouts %}
+        <div class="callouts-stack">
+          {% for c in sec.callouts %}
+          <div class="callout callout-{{ c.type }}">
+            <span class="callout-icon" aria-hidden="true">
+              {% if c.type == 'warning' %}
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#b8322f" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              {% elif c.type == 'tip' %}
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1f7a5c" stroke-width="2.2"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2h6c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/></svg>
+              {% elif c.type == 'rule' %}
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#133e43" stroke-width="2.2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+              {% else %}
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#855a07" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+              {% endif %}
+            </span>
+            <div>
+              {% if c.title %}<div class="callout-title">{{ c.title }}</div>{% endif %}
+              <div>{{ c.text }}</div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        {% for tbl in sec.tables %}
+        <div class="table-wrap">
+          {% if tbl.caption or tbl.is_demo_data %}
+          <div class="table-header-bar">
+            <span>{{ tbl.caption }}</span>
+            {% if tbl.is_demo_data %}
+            <span class="demo-badge">נתוני המחשה לימודיים</span>
+            {% endif %}
+          </div>
+          {% endif %}
+          <table class="guide-table">
+            {% if tbl.headers %}
+            <thead>
+              <tr>
+                {% for h in tbl.headers %}
+                <th scope="col">{{ h }}</th>
+                {% endfor %}
+              </tr>
+            </thead>
+            {% endif %}
+            <tbody>
+              {% for row in tbl.rows %}
+              <tr>
+                {% for cell in row %}
+                <td>{{ cell }}</td>
+                {% endfor %}
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% endfor %}
+
+        {% for ex in sec.software_examples %}
+        <div class="software-card">
+          <div class="software-head">
+            <span class="software-title">{{ ex.title or "הדגמה בתוכנה" }}</span>
+            {% if ex.is_demo_data %}
+            <span class="demo-badge">נתוני המחשה לימודיים</span>
+            {% endif %}
+          </div>
+
+          {% if ex.menu_path %}
+          <div class="menu-path-box">
+            <span class="menu-path-label">נתיב תפריט:</span>
+            <span>{{ ex.menu_path }}</span>
+          </div>
+          {% endif %}
+
+          {% if ex.syntax_code %}
+          <div class="code-block-wrap">
+            <div class="code-block-bar">
+              <span><bdi dir="ltr">Syntax / Code</bdi></span>
+              <button type="button" class="copy-btn no-print" data-copy-target>העתקת קוד</button>
+            </div>
+            <pre class="code-pre" dir="ltr"><code>{{ ex.syntax_code }}</code></pre>
+          </div>
+          {% endif %}
+
+          {% if ex.simulated_output_table %}
+          <div class="table-wrap">
+            <div class="table-header-bar">
+              <span>{{ ex.simulated_output_table.caption or "פלט תוכנה" }}</span>
+              {% if ex.simulated_output_table.is_demo_data or ex.is_demo_data %}
+              <span class="demo-badge">נתוני המחשה לימודיים</span>
+              {% endif %}
+            </div>
+            <table class="guide-table">
+              {% if ex.simulated_output_table.headers %}
+              <thead>
+                <tr>
+                  {% for h in ex.simulated_output_table.headers %}
+                  <th scope="col">{{ h }}</th>
+                  {% endfor %}
+                </tr>
+              </thead>
+              {% endif %}
+              <tbody>
+                {% for row in ex.simulated_output_table.rows %}
+                <tr>
+                  {% for cell in row %}
+                  <td>{{ cell }}</td>
+                  {% endfor %}
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% endif %}
+
+          {% if ex.apa7_report %}
+          <div class="apa-box">
+            <div class="apa-head">
+              <span>דיווח תקני (<bdi dir="ltr">APA 7</bdi>)</span>
+              <button type="button" class="copy-btn-light no-print" data-copy-apa>העתקת דיווח</button>
+            </div>
+            <div class="apa-text">{{ ex.apa7_report }}</div>
+          </div>
+          {% endif %}
+        </div>
+        {% endfor %}
+
+        {% for det in sec.details_accordions %}
+        <details class="guide-details">
+          <summary>{{ det.summary }}</summary>
+          <div class="details-body">
+            {% if det.content %}<p class="prose-p">{{ det.content }}</p>{% endif %}
+            {% if det.code_snippet %}
+            <div class="code-block-wrap">
+              <div class="code-block-bar">
+                <span>קטע קוד להרחבה</span>
+                <button type="button" class="copy-btn no-print" data-copy-target>העתקת קוד</button>
+              </div>
+              <pre class="code-pre" dir="ltr"><code>{{ det.code_snippet }}</code></pre>
+            </div>
+            {% endif %}
+          </div>
+        </details>
+        {% endfor %}
+
+        {% if sec.svg_diagram %}
+        <figure class="diagram-figure">
+          {{ sec.svg_diagram }}
+        </figure>
+        {% endif %}
+      </section>
+      {% endfor %}
+
+      <!-- Interactive Labs Mount Points -->
+      {% for lab in labs_meta %}
+      <section class="card lab-card" id="{{ lab.dom_id }}" data-lab-index="{{ loop.index0 }}">
+        <h2 class="card-title">
+          <span class="card-title-inner">מעבדה אינטראקטיבית: {{ lab.title }}</span>
+          {% if lab.is_demo_data %}
+          <span class="demo-badge">נתוני המחשה לימודיים</span>
+          {% endif %}
+        </h2>
+        <div class="lab-mount"></div>
+      </section>
+      {% endfor %}
+
+      <!-- Exam-Level Quiz -->
+      {% if quiz_rendered %}
+      <section class="card" id="sec-quiz">
+        <h2 class="card-title">
+          <span class="card-title-inner">בוחן יישום ברמת מבחן</span>
+        </h2>
+
+        <div class="quiz-score-bar no-print">
+          <div id="quiz-score-text" role="status" aria-live="polite">נענו 0 מתוך {{ quiz_rendered | length }} שאלות | ניקוד: 0</div>
+          <div class="quiz-progress-track" aria-hidden="true">
+            <div class="quiz-progress-fill" id="quiz-progress-fill"></div>
+          </div>
+          <button type="button" class="btn-secondary" id="btn-quiz-reset">איפוס תרגול</button>
+        </div>
+
+        <div id="quiz-container">
+          {% for q in quiz_rendered %}
+          <article class="quiz-question-card" data-quiz-idx="{{ q.index }}">
+            <div class="quiz-q-title">שאלה {{ loop.index }}: {{ q.question }}</div>
+            <div class="quiz-options-list" role="radiogroup" aria-label="אפשרויות לשאלה {{ loop.index }}">
+              {% for opt in q.options %}
+              <label class="quiz-option-label" data-opt-idx="{{ loop.index0 }}">
+                <input type="radio" name="z2g_q_{{ q.index }}" value="{{ loop.index0 }}">
+                <span>{{ opt.text }}</span>
+              </label>
+              {% endfor %}
+            </div>
+            <div class="quiz-actions no-print">
+              <button type="button" class="btn-primary" data-quiz-check="{{ q.index }}">בדיקת תשובה</button>
+            </div>
+            <div class="quiz-feedback" id="quiz-fb-{{ q.index }}" role="status" aria-live="polite"></div>
+          </article>
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
+
+      <!-- Persistent Checklist -->
+      {% if checklist %}
+      <section class="card" id="sec-checklist">
+        <h2 class="card-title">
+          <span class="card-title-inner">צ'ק-ליסט משימות לקראת השיעור הבא</span>
+        </h2>
+        <div class="checklist-meta">
+          <span id="checklist-counter" role="status" aria-live="polite">הושלמו 0 מתוך {{ checklist | length }} משימות</span>
+          <button type="button" class="btn-secondary checklist-reset-btn no-print" id="btn-checklist-reset">איפוס משימות</button>
+        </div>
+        <ul class="checklist-items" id="checklist-list">
+          {% for task in checklist %}
+          <li class="checklist-item" data-check-idx="{{ loop.index0 }}">
+            <label>
+              <input type="checkbox" data-check-input="{{ loop.index0 }}">
+              <span>{{ task }}</span>
+            </label>
+          </li>
+          {% endfor %}
+        </ul>
+      </section>
+      {% endif %}
+
+      <!-- Print Answer Key (visible only when printing) -->
+      {% if quiz_rendered %}
+      <section class="print-answer-key" aria-label="מפתח תשובות להדפסה">
+        <h2>מפתח תשובות מנומק להדפסה</h2>
+        {% for q in quiz_rendered %}
+        <div class="print-key-item">
+          <div><strong>שאלה {{ loop.index }}:</strong> {{ q.question }}</div>
+          {% if q.options and q.correct_index < (q.options | length) %}
+          <div><strong>תשובה נכונה:</strong> {{ q.options[q.correct_index].text }}</div>
+          {% endif %}
+          <div><strong>נימוק מלא:</strong> {{ q.correct_explanation }}</div>
+          <div>
+            <strong>למה המסיחים שגויים:</strong>
+            {% for opt in q.options %}
+              {% if loop.index0 != q.correct_index and opt.wrong_hint %}
+              <span>({{ loop.index }}) {{ opt.wrong_hint }}{% if not loop.last %} · {% endif %}</span>
+              {% endif %}
+            {% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+      </section>
+      {% endif %}
+    </main>
+  </div>
+
+  <div class="sr-live" id="z2g-global-live" role="status" aria-live="polite"></div>
+
+  <script type="application/json" id="z2g-data">{{ embedded_payload | tojson }}</script>
+  <script>
+  {% raw %}
+  (function () {
+    "use strict";
+
+    var dataEl = document.getElementById("z2g-data");
+    var DATA = { lesson_slug: "guide", interactive_labs: [], quiz: [] };
+    try {
+      if (dataEl && dataEl.textContent) {
+        DATA = JSON.parse(dataEl.textContent);
+      }
+    } catch (e) {
+      DATA = { lesson_slug: "guide", interactive_labs: [], quiz: [] };
+    }
+
+    var globalLive = document.getElementById("z2g-global-live");
+    function announce(msg) {
+      if (globalLive) globalLive.textContent = msg;
+    }
+
+    /* =====================================================================
+       1. Reading Progress Bar & Scrollspy
+       ===================================================================== */
+    var progressFill = document.getElementById("reading-progress-fill");
+    function updateScrollProgress() {
+      if (!progressFill) return;
+      var doc = document.documentElement;
+      var scrollable = doc.scrollHeight - window.innerHeight;
+      var pct = scrollable > 0 ? Math.min(100, Math.max(0, (window.scrollY / scrollable) * 100)) : 0;
+      progressFill.style.width = pct.toFixed(1) + "%";
+    }
+    window.addEventListener("scroll", updateScrollProgress, { passive: true });
+    updateScrollProgress();
+
+    var tocLinks = Array.prototype.slice.call(
+      document.querySelectorAll("#toc-desktop-links a, #toc-mobile-links a")
+    );
+    var trackedSections = Array.prototype.slice.call(
+      document.querySelectorAll("main section[id]")
+    );
+    if ("IntersectionObserver" in window && trackedSections.length && tocLinks.length) {
+      var observer = new IntersectionObserver(
+        function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              var id = entry.target.getAttribute("id");
+              tocLinks.forEach(function (a) {
+                if (a.getAttribute("href") === "#" + id) {
+                  a.classList.add("is-active");
+                } else {
+                  a.classList.remove("is-active");
+                }
+              });
+            }
+          });
+        },
+        { rootMargin: "-15% 0px -65% 0px", threshold: 0.01 }
+      );
+      trackedSections.forEach(function (sec) {
+        observer.observe(sec);
+      });
+    }
+
+    /* =====================================================================
+       2. Print Support (auto-open <details> before print)
+       ===================================================================== */
+    var printBtn = document.getElementById("btn-print-guide");
+    if (printBtn) {
+      printBtn.addEventListener("click", function () {
+        window.print();
+      });
+    }
+    var closedBeforePrint = [];
+    window.addEventListener("beforeprint", function () {
+      closedBeforePrint = [];
+      document.querySelectorAll("details.guide-details").forEach(function (d) {
+        if (!d.open) {
+          closedBeforePrint.push(d);
+          d.open = true;
+        }
+      });
+    });
+    window.addEventListener("afterprint", function () {
+      closedBeforePrint.forEach(function (d) {
+        d.open = false;
+      });
+      closedBeforePrint = [];
+    });
+
+    /* =====================================================================
+       3. 1-Click Copy Code & APA 7 Engine (Clipboard + file:// fallback)
+       ===================================================================== */
+    function copyTextToClipboard(text, btn, defaultLabel) {
+      function markCopied() {
+        var old = btn.textContent;
+        btn.textContent = "הועתק ✓";
+        btn.classList.add("is-copied");
+        announce("התוכן הועתק ללוח");
+        setTimeout(function () {
+          btn.textContent = defaultLabel || old;
+          btn.classList.remove("is-copied");
+        }, 1600);
+      }
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(markCopied, function () {
+          fallbackCopy(text, markCopied);
+        });
+      } else {
+        fallbackCopy(text, markCopied);
+      }
+    }
+
+    function fallbackCopy(text, onSuccess) {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        onSuccess();
+      } catch (e) {
+        // ignore
+      }
+      document.body.removeChild(ta);
+    }
+
+    document.addEventListener("click", function (ev) {
+      var codeBtn = ev.target.closest("[data-copy-target]");
+      if (codeBtn) {
+        var wrap = codeBtn.closest(".code-block-wrap");
+        var codeEl = wrap ? wrap.querySelector("code") : null;
+        if (codeEl) {
+          copyTextToClipboard(codeEl.textContent || "", codeBtn, "העתקת קוד");
+        }
+        return;
+      }
+      var apaBtn = ev.target.closest("[data-copy-apa]");
+      if (apaBtn) {
+        var apaBox = apaBtn.closest(".apa-box");
+        var apaText = apaBox ? apaBox.querySelector(".apa-text") : null;
+        if (apaText) {
+          copyTextToClipboard(apaText.textContent || "", apaBtn, "העתקת דיווח");
+        }
+      }
+    });
+
+    /* =====================================================================
+       4. Safe Recursive-Descent Math Evaluator (Zero dynamic execution)
+       ===================================================================== */
+    function tokenizeMath(expr) {
+      var tokens = [];
+      var i = 0;
+      var s = String(expr || "");
+      while (i < s.length) {
+        var ch = s[i];
+        if (ch === " " || ch === "\t" || ch === "\n" || ch === "\r") {
+          i++;
+          continue;
+        }
+        if ((ch >= "0" && ch <= "9") || ch === ".") {
+          var numStr = "";
+          while (i < s.length && ((s[i] >= "0" && s[i] <= "9") || s[i] === ".")) {
+            numStr += s[i++];
+          }
+          tokens.push({ type: "num", val: parseFloat(numStr) });
+          continue;
+        }
+        if ((ch >= "a" && ch <= "z") || (ch >= "A" && ch <= "Z") || ch === "_") {
+          var id = "";
+          while (
+            i < s.length &&
+            ((s[i] >= "a" && s[i] <= "z") ||
+              (s[i] >= "A" && s[i] <= "Z") ||
+              (s[i] >= "0" && s[i] <= "9") ||
+              s[i] === "_")
+          ) {
+            id += s[i++];
+          }
+          tokens.push({ type: "id", val: id });
+          continue;
+        }
+        if ("+-*/^%(),".indexOf(ch) !== -1) {
+          tokens.push({ type: "op", val: ch });
+          i++;
+          continue;
+        }
+        return [];
+      }
+      return tokens;
+    }
+
+    function evalSafeMath(expr, vars) {
+      var tokens = tokenizeMath(expr);
+      if (!tokens.length) return 0;
+      var pos = 0;
+
+      function peek() {
+        return tokens[pos] || null;
+      }
+      function consume() {
+        return tokens[pos++];
+      }
+
+      function parseExpr() {
+        var left = parseTerm();
+        while (peek() && peek().type === "op" && (peek().val === "+" || peek().val === "-")) {
+          var op = consume().val;
+          var right = parseTerm();
+          left = op === "+" ? left + right : left - right;
+        }
+        return left;
+      }
+
+      function parseTerm() {
+        var left = parsePower();
+        while (
+          peek() &&
+          peek().type === "op" &&
+          (peek().val === "*" || peek().val === "/" || peek().val === "%")
+        ) {
+          var op = consume().val;
+          var right = parsePower();
+          if (op === "*") left = left * right;
+          else if (op === "/") left = right === 0 ? 0 : left / right;
+          else left = right === 0 ? 0 : left % right;
+        }
+        return left;
+      }
+
+      function parsePower() {
+        var base = parseUnary();
+        if (peek() && peek().type === "op" && peek().val === "^") {
+          consume();
+          var exp = parsePower();
+          return Math.pow(base, exp);
+        }
+        return base;
+      }
+
+      function parseUnary() {
+        if (peek() && peek().type === "op" && (peek().val === "-" || peek().val === "+")) {
+          var op = consume().val;
+          var v = parseUnary();
+          return op === "-" ? -v : v;
+        }
+        return parsePrimary();
+      }
+
+      function callFunc(name, args) {
+        var fn = name.toLowerCase();
+        if (fn === "abs") return Math.abs(args[0] || 0);
+        if (fn === "sqrt") return Math.sqrt(Math.max(0, args[0] || 0));
+        if (fn === "round") {
+          var p = args.length > 1 ? Math.pow(10, args[1]) : 1;
+          return Math.round((args[0] || 0) * p) / p;
+        }
+        if (fn === "floor") return Math.floor(args[0] || 0);
+        if (fn === "ceil") return Math.ceil(args[0] || 0);
+        if (fn === "min") return args.length ? Math.min.apply(null, args) : 0;
+        if (fn === "max") return args.length ? Math.max.apply(null, args) : 0;
+        if (fn === "pow") return Math.pow(args[0] || 0, args[1] || 0);
+        if (fn === "ln") return Math.log(Math.max(1e-9, args[0] || 1));
+        if (fn === "log") {
+          if (args.length >= 2 && args[1] > 0 && args[1] !== 1) {
+            return Math.log(Math.max(1e-9, args[0])) / Math.log(args[1]);
+          }
+          return Math.log10 ? Math.log10(Math.max(1e-9, args[0] || 1)) : Math.log(Math.max(1e-9, args[0] || 1)) / Math.LN10;
+        }
+        if (fn === "exp") return Math.exp(args[0] || 0);
+        return 0;
+      }
+
+      function parsePrimary() {
+        var tok = peek();
+        if (!tok) return 0;
+        if (tok.type === "num") {
+          consume();
+          return isNaN(tok.val) ? 0 : tok.val;
+        }
+        if (tok.type === "op" && tok.val === "(") {
+          consume();
+          var val = parseExpr();
+          if (peek() && peek().type === "op" && peek().val === ")") consume();
+          return val;
+        }
+        if (tok.type === "id") {
+          consume();
+          var name = tok.val;
+          if (peek() && peek().type === "op" && peek().val === "(") {
+            consume();
+            var args = [];
+            if (!(peek() && peek().type === "op" && peek().val === ")")) {
+              args.push(parseExpr());
+              while (peek() && peek().type === "op" && peek().val === ",") {
+                consume();
+                args.push(parseExpr());
+              }
+            }
+            if (peek() && peek().type === "op" && peek().val === ")") consume();
+            return callFunc(name, args);
+          }
+          if (name === "pi") return Math.PI;
+          if (name === "e") return Math.E;
+          return Object.prototype.hasOwnProperty.call(vars, name) ? Number(vars[name]) : 0;
+        }
+        consume();
+        return 0;
+      }
+
+      var result = parseExpr();
+      return isFinite(result) ? result : 0;
+    }
+
+    function fmtNum(n) {
+      if (!isFinite(n)) return "0";
+      var r = Math.round(n * 1000) / 1000;
+      return String(r);
+    }
+
+    /* =====================================================================
+       5. Interactive Lab Engines (3 Declarative Engines)
+       ===================================================================== */
+    function renderSliderCalculator(mount, lab) {
+      var desc = document.createElement("p");
+      desc.className = "lab-desc";
+      desc.innerHTML = lab.description_html || "";
+      mount.appendChild(desc);
+
+      var grid = document.createElement("div");
+      grid.className = "lab-grid";
+
+      var controlsCol = document.createElement("div");
+      controlsCol.className = "lab-controls";
+
+      var outputsCol = document.createElement("div");
+      outputsCol.className = "lab-outputs";
+
+      var inputs = Array.isArray(lab.inputs) ? lab.inputs : [];
+      var state = {};
+      var rangeEls = [];
+
+      inputs.forEach(function (inp) {
+        var id = String(inp.id || "x");
+        var minV = Number(inp.min !== undefined ? inp.min : 0);
+        var maxV = Number(inp.max !== undefined ? inp.max : 10);
+        var stepV = Number(inp.step !== undefined ? inp.step : 1);
+        var defV = Number(inp.default !== undefined ? inp.default : minV);
+        state[id] = defV;
+
+        var row = document.createElement("div");
+        row.className = "slider-row";
+
+        var head = document.createElement("div");
+        head.className = "slider-row-head";
+        var lbl = document.createElement("label");
+        var domInputId = (lab.dom_id || "lab") + "_" + id;
+        lbl.setAttribute("for", domInputId);
+        lbl.innerHTML = inp.label_html || id;
+
+        var pill = document.createElement("span");
+        pill.className = "slider-val-pill";
+        pill.textContent = fmtNum(defV);
+
+        head.appendChild(lbl);
+        head.appendChild(pill);
+
+        var range = document.createElement("input");
+        range.type = "range";
+        range.className = "lab-range";
+        range.id = domInputId;
+        range.min = String(minV);
+        range.max = String(maxV);
+        range.step = String(stepV);
+        range.value = String(defV);
+
+        rangeEls.push({ id: id, range: range, pill: pill, defV: defV, maxV: maxV, minV: minV, label: inp.label || id });
+
+        row.appendChild(head);
+        row.appendChild(range);
+        controlsCol.appendChild(row);
+      });
+
+      var resetBtn = document.createElement("button");
+      resetBtn.type = "button";
+      resetBtn.className = "btn-secondary";
+      resetBtn.textContent = "איפוס ערכים";
+      controlsCol.appendChild(resetBtn);
+
+      var metricsGrid = document.createElement("div");
+      metricsGrid.className = "lab-metrics-grid";
+      outputsCol.appendChild(metricsGrid);
+
+      var svgWrap = document.createElement("div");
+      svgWrap.className = "lab-svg-wrap";
+      var svgNS = "http://www.w3.org/2000/svg";
+      var svg = document.createElementNS(svgNS, "svg");
+      svg.setAttribute("viewBox", "0 0 420 150");
+      svg.setAttribute("role", "img");
+      svg.setAttribute("aria-label", "תרשים עמודות חי של מדדי המעבדה");
+      if (lab.bar_chart !== false) {
+        svgWrap.appendChild(svg);
+        outputsCol.appendChild(svgWrap);
+      }
+
+      var interpBox = document.createElement("div");
+      interpBox.className = "lab-interpretation";
+      interpBox.setAttribute("role", "status");
+      interpBox.setAttribute("aria-live", "polite");
+      outputsCol.appendChild(interpBox);
+
+      function updateCalc() {
+        var primaryVal = evalSafeMath(lab.formula_expr || "0", state);
+        var outDefs = Array.isArray(lab.outputs) && lab.outputs.length
+          ? lab.outputs
+          : [{ label_html: "תוצאה מחושבת", expr: lab.formula_expr || "0" }];
+
+        metricsGrid.innerHTML = "";
+        var computedOutputs = [];
+        outDefs.forEach(function (outDef, idx) {
+          var v = evalSafeMath(outDef.expr || lab.formula_expr || "0", state);
+          if (idx === 0) primaryVal = v;
+          computedOutputs.push({ label: outDef.label || "תוצאה", val: v });
+
+          var box = document.createElement("div");
+          box.className = "lab-metric-box";
+          var lbl = document.createElement("div");
+          lbl.className = "lab-metric-label";
+          lbl.innerHTML = outDef.label_html || outDef.label || "תוצאה";
+          var valEl = document.createElement("div");
+          valEl.className = "lab-metric-val";
+          valEl.textContent = fmtNum(v);
+          box.appendChild(lbl);
+          box.appendChild(valEl);
+          metricsGrid.appendChild(box);
+        });
+
+        // Update interpretation rules
+        var rules = Array.isArray(lab.interpretation_rules) ? lab.interpretation_rules.slice() : [];
+        if (rules.length) {
+          rules.sort(function (a, b) {
+            return Number(a.max_val) - Number(b.max_val);
+          });
+          var matched = rules[rules.length - 1];
+          for (var r = 0; r < rules.length; r++) {
+            if (primaryVal <= Number(rules[r].max_val)) {
+              matched = rules[r];
+              break;
+            }
+          }
+          interpBox.innerHTML = "פרשנות: " + (matched.text_html || matched.text || "");
+          interpBox.style.display = "block";
+        } else {
+          interpBox.style.display = "none";
+        }
+
+        // Update SVG Bar Chart
+        if (lab.bar_chart !== false) {
+          while (svg.firstChild) svg.removeChild(svg.firstChild);
+          var bars = rangeEls.map(function (item) {
+            var norm = item.maxV > 0 ? Math.max(0, Math.min(1, state[item.id] / item.maxV)) : 0;
+            return { name: item.id, valText: fmtNum(state[item.id]), ratio: norm, color: "#1d575e" };
+          });
+          if (computedOutputs.length) {
+            var pVal = computedOutputs[0].val;
+            var maxRef = Math.max(1, Math.abs(pVal), 1);
+            var outRatio = pVal >= 0 && pVal <= 1 ? pVal : Math.min(1, Math.abs(pVal) / Math.max(10, maxRef));
+            bars.push({
+              name: "Result",
+              valText: fmtNum(pVal),
+              ratio: Math.max(0.05, outRatio),
+              color: "#d99b26"
+            });
+          }
+
+          var w = 420;
+          var h = 150;
+          var padX = 24;
+          var baseLine = 118;
+          var maxBarH = 88;
+          var count = Math.max(1, bars.length);
+          var slotW = (w - padX * 2) / count;
+          var barW = Math.min(54, slotW * 0.62);
+
+          var axis = document.createElementNS(svgNS, "line");
+          axis.setAttribute("x1", String(padX));
+          axis.setAttribute("y1", String(baseLine));
+          axis.setAttribute("x2", String(w - padX));
+          axis.setAttribute("y2", String(baseLine));
+          axis.setAttribute("stroke", "#c5c2b2");
+          axis.setAttribute("stroke-width", "1.5");
+          svg.appendChild(axis);
+
+          bars.forEach(function (b, i) {
+            var cx = padX + slotW * i + slotW / 2;
+            var bh = Math.max(4, b.ratio * maxBarH);
+            var rect = document.createElementNS(svgNS, "rect");
+            rect.setAttribute("x", String(cx - barW / 2));
+            rect.setAttribute("y", String(baseLine - bh));
+            rect.setAttribute("width", String(barW));
+            rect.setAttribute("height", String(bh));
+            rect.setAttribute("rx", "4");
+            rect.setAttribute("fill", b.color);
+            svg.appendChild(rect);
+
+            var tVal = document.createElementNS(svgNS, "text");
+            tVal.setAttribute("x", String(cx));
+            tVal.setAttribute("y", String(baseLine - bh - 5));
+            tVal.setAttribute("text-anchor", "middle");
+            tVal.setAttribute("font-size", "11");
+            tVal.setAttribute("font-weight", "700");
+            tVal.setAttribute("fill", "#182426");
+            tVal.textContent = b.valText;
+            svg.appendChild(tVal);
+
+            var tLbl = document.createElementNS(svgNS, "text");
+            tLbl.setAttribute("x", String(cx));
+            tLbl.setAttribute("y", String(baseLine + 16));
+            tLbl.setAttribute("text-anchor", "middle");
+            tLbl.setAttribute("font-size", "11");
+            tLbl.setAttribute("fill", "#4b5c5e");
+            tLbl.textContent = b.name;
+            svg.appendChild(tLbl);
+          });
+        }
+      }
+
+      rangeEls.forEach(function (item) {
+        item.range.addEventListener("input", function () {
+          var v = Number(item.range.value);
+          state[item.id] = v;
+          item.pill.textContent = fmtNum(v);
+          updateCalc();
+        });
+      });
+
+      resetBtn.addEventListener("click", function () {
+        rangeEls.forEach(function (item) {
+          state[item.id] = item.defV;
+          item.range.value = String(item.defV);
+          item.pill.textContent = fmtNum(item.defV);
+        });
+        updateCalc();
+        announce("ערכי המחשבון אופסו");
+      });
+
+      grid.appendChild(controlsCol);
+      grid.appendChild(outputsCol);
+      mount.appendChild(grid);
+      updateCalc();
+    }
+
+    function renderClassifierScenarios(mount, lab) {
+      var desc = document.createElement("p");
+      desc.className = "lab-desc";
+      desc.innerHTML = lab.description_html || "";
+      mount.appendChild(desc);
+
+      var scenarios = Array.isArray(lab.scenarios) ? lab.scenarios : [];
+      if (!scenarios.length) return;
+
+      var activeIdx = 0;
+      var tabsWrap = document.createElement("div");
+      tabsWrap.className = "scenario-tabs";
+      var bodyWrap = document.createElement("div");
+
+      var statusBar = document.createElement("div");
+      statusBar.className = "quiz-score-bar";
+      var scoreLbl = document.createElement("span");
+      scoreLbl.setAttribute("role", "status");
+      scoreLbl.setAttribute("aria-live", "polite");
+      var resetBtn = document.createElement("button");
+      resetBtn.type = "button";
+      resetBtn.className = "btn-secondary";
+      resetBtn.textContent = "איפוס תרחיש";
+      statusBar.appendChild(scoreLbl);
+      statusBar.appendChild(resetBtn);
+
+      var userAnswers = {};
+
+      function updateScore() {
+        var sc = scenarios[activeIdx];
+        var items = Array.isArray(sc.items) ? sc.items : [];
+        var correct = 0;
+        var answered = 0;
+        items.forEach(function (it, idx) {
+          var key = activeIdx + ":" + idx;
+          if (Object.prototype.hasOwnProperty.call(userAnswers, key)) {
+            answered++;
+            if (userAnswers[key] === it.correct_option) correct++;
+          }
+        });
+        scoreLbl.textContent = "ציון בתרחיש: " + correct + " / " + items.length + " (נענו " + answered + ")";
+      }
+
+      function renderActiveScenario() {
+        bodyWrap.innerHTML = "";
+        var sc = scenarios[activeIdx];
+
+        Array.prototype.forEach.call(tabsWrap.children, function (btn, idx) {
+          btn.classList.toggle("is-active", idx === activeIdx);
+        });
+
+        if (sc.context_html || sc.context) {
+          var ctx = document.createElement("div");
+          ctx.className = "scenario-context";
+          ctx.innerHTML = sc.context_html || sc.context;
+          bodyWrap.appendChild(ctx);
+        }
+
+        var items = Array.isArray(sc.items) ? sc.items : [];
+        items.forEach(function (it, itemIdx) {
+          var card = document.createElement("div");
+          card.className = "classifier-item";
+
+          var lbl = document.createElement("div");
+          lbl.className = "classifier-item-label";
+          lbl.innerHTML = it.label_html || it.label || "";
+          card.appendChild(lbl);
+
+          var optsWrap = document.createElement("div");
+          optsWrap.className = "classifier-opts";
+
+          var fb = document.createElement("div");
+          fb.className = "classifier-feedback";
+          fb.style.display = "none";
+
+          var key = activeIdx + ":" + itemIdx;
+          var opts = Array.isArray(it.options) ? it.options : [];
+          var optsHtml = Array.isArray(it.options_html) ? it.options_html : opts;
+
+          function paintItem(chosen) {
+            Array.prototype.forEach.call(optsWrap.children, function (b, oIdx) {
+              var rawOpt = opts[oIdx];
+              b.classList.remove("is-correct", "is-wrong");
+              if (chosen !== undefined) {
+                if (rawOpt === it.correct_option) b.classList.add("is-correct");
+                else if (rawOpt === chosen) b.classList.add("is-wrong");
+              }
+            });
+            if (chosen !== undefined) {
+              var isRight = chosen === it.correct_option;
+              fb.style.display = "block";
+              fb.className = "classifier-feedback " + (isRight ? "is-ok" : "is-bad");
+              fb.innerHTML =
+                (isRight ? "<strong>נכון!</strong> " : "<strong>לא מדויק.</strong> התשובה הנכונה: <strong>" + (it.correct_option || "") + "</strong>. ") +
+                (it.explanation_html || it.explanation || "");
+            } else {
+              fb.style.display = "none";
+            }
+          }
+
+          opts.forEach(function (optRaw, oIdx) {
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "classifier-opt-btn";
+            btn.innerHTML = optsHtml[oIdx] || optRaw;
+            btn.addEventListener("click", function () {
+              userAnswers[key] = optRaw;
+              paintItem(optRaw);
+              updateScore();
+            });
+            optsWrap.appendChild(btn);
+          });
+
+          if (Object.prototype.hasOwnProperty.call(userAnswers, key)) {
+            paintItem(userAnswers[key]);
+          }
+
+          card.appendChild(optsWrap);
+          card.appendChild(fb);
+          bodyWrap.appendChild(card);
+        });
+
+        updateScore();
+      }
+
+      if (scenarios.length > 1) {
+        scenarios.forEach(function (sc, idx) {
+          var tBtn = document.createElement("button");
+          tBtn.type = "button";
+          tBtn.className = "scenario-tab" + (idx === 0 ? " is-active" : "");
+          tBtn.innerHTML = sc.name_html || sc.name || "תרחיש " + (idx + 1);
+          tBtn.addEventListener("click", function () {
+            activeIdx = idx;
+            renderActiveScenario();
+          });
+          tabsWrap.appendChild(tBtn);
+        });
+        mount.appendChild(tabsWrap);
+      }
+
+      resetBtn.addEventListener("click", function () {
+        var sc = scenarios[activeIdx];
+        var items = Array.isArray(sc.items) ? sc.items : [];
+        items.forEach(function (_, idx) {
+          delete userAnswers[activeIdx + ":" + idx];
+        });
+        renderActiveScenario();
+        announce("התרחיש אופס");
+      });
+
+      mount.appendChild(statusBar);
+      mount.appendChild(bodyWrap);
+      renderActiveScenario();
+    }
+
+    function renderTableCoderSim(mount, lab) {
+      var desc = document.createElement("p");
+      desc.className = "lab-desc";
+      desc.innerHTML = lab.description_html || "";
+      mount.appendChild(desc);
+
+      var controls = Array.isArray(lab.controls) ? lab.controls : [];
+      var sampleRows = Array.isArray(lab.sample_rows) ? lab.sample_rows : [];
+      var rules = Array.isArray(lab.transform_rules) ? lab.transform_rules : [];
+      var columns = Array.isArray(lab.columns) ? lab.columns : [];
+
+      if (!columns.length && sampleRows.length) {
+        columns = Object.keys(sampleRows[0])
+          .filter(function (k) {
+            return k !== "transforms";
+          })
+          .map(function (k) {
+            return { key: k, label: k };
+          });
+      }
+
+      var state = {};
+      var defaults = {};
+      var ctrlBar = document.createElement("div");
+      ctrlBar.className = "coder-controls-bar";
+      var ctrlWidgets = [];
+
+      controls.forEach(function (ctrl) {
+        var id = String(ctrl.id || "opt");
+        var cType = String(ctrl.type || "toggle");
+        var defVal = ctrl.default !== undefined ? ctrl.default : cType === "toggle" ? false : "";
+        state[id] = defVal;
+        defaults[id] = defVal;
+
+        var item = document.createElement("label");
+        item.className = "coder-control-item";
+
+        if (cType === "toggle" || cType === "checkbox") {
+          var cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.checked = Boolean(defVal);
+          cb.addEventListener("change", function () {
+            state[id] = cb.checked;
+            refreshSim();
+          });
+          item.appendChild(cb);
+          var sp = document.createElement("span");
+          sp.innerHTML = ctrl.label_html || ctrl.label || id;
+          item.appendChild(sp);
+          ctrlWidgets.push({ id: id, type: "toggle", el: cb });
+        } else if (cType === "select") {
+          var spSel = document.createElement("span");
+          spSel.innerHTML = ctrl.label_html || ctrl.label || id;
+          var sel = document.createElement("select");
+          (Array.isArray(ctrl.options) ? ctrl.options : []).forEach(function (opt) {
+            var o = document.createElement("option");
+            if (typeof opt === "object" && opt !== null) {
+              o.value = String(opt.value !== undefined ? opt.value : opt.label);
+              o.textContent = String(opt.label !== undefined ? opt.label : opt.value);
+            } else {
+              o.value = String(opt);
+              o.textContent = String(opt);
+            }
+            sel.appendChild(o);
+          });
+          sel.value = String(defVal);
+          sel.addEventListener("change", function () {
+            state[id] = sel.value;
+            refreshSim();
+          });
+          item.appendChild(spSel);
+          item.appendChild(sel);
+          ctrlWidgets.push({ id: id, type: "select", el: sel });
+        } else {
+          var spNum = document.createElement("span");
+          spNum.innerHTML = ctrl.label_html || ctrl.label || id;
+          var numIn = document.createElement("input");
+          numIn.type = "number";
+          numIn.value = String(defVal || 0);
+          numIn.addEventListener("input", function () {
+            state[id] = Number(numIn.value);
+            refreshSim();
+          });
+          item.appendChild(spNum);
+          item.appendChild(numIn);
+          ctrlWidgets.push({ id: id, type: "number", el: numIn });
+        }
+
+        ctrlBar.appendChild(item);
+      });
+
+      var resetBtn = document.createElement("button");
+      resetBtn.type = "button";
+      resetBtn.className = "btn-secondary";
+      resetBtn.textContent = "איפוס סימולטור";
+      ctrlBar.appendChild(resetBtn);
+      mount.appendChild(ctrlBar);
+
+      var liveNote = document.createElement("div");
+      liveNote.className = "sr-live";
+      liveNote.setAttribute("role", "status");
+      liveNote.setAttribute("aria-live", "polite");
+      mount.appendChild(liveNote);
+
+      var tableWrap = document.createElement("div");
+      tableWrap.className = "table-wrap";
+      var tableEl = document.createElement("table");
+      tableEl.className = "guide-table";
+      tableWrap.appendChild(tableEl);
+      mount.appendChild(tableWrap);
+
+      var codeWrap = document.createElement("div");
+      codeWrap.className = "code-block-wrap";
+      if (lab.syntax_template) {
+        var bar = document.createElement("div");
+        bar.className = "code-block-bar";
+        bar.innerHTML = '<span>תחביר מסונכרן בזמן אמת</span><button type="button" class="copy-btn no-print" data-copy-target>העתקת קוד</button>';
+        var pre = document.createElement("pre");
+        pre.className = "code-pre";
+        pre.setAttribute("dir", "ltr");
+        var code = document.createElement("code");
+        pre.appendChild(code);
+        codeWrap.appendChild(bar);
+        codeWrap.appendChild(pre);
+        mount.appendChild(codeWrap);
+      }
+
+      function interpolateSyntax(tpl) {
+        var out = String(tpl || "");
+        out = out.replace(/\{\{#if\s+([A-Za-z0-9_]+)\}\}([\s\S]*?)\{\{\/if\}\}/g, function (_, key, body) {
+          return state[key] ? body : "";
+        });
+        out = out.replace(/\{\{#unless\s+([A-Za-z0-9_]+)\}\}([\s\S]*?)\{\{\/unless\}\}/g, function (_, key, body) {
+          return !state[key] ? body : "";
+        });
+        out = out.replace(/\{\{([A-Za-z0-9_]+)\}\}/g, function (_, key) {
+          return Object.prototype.hasOwnProperty.call(state, key) ? String(state[key]) : "";
+        });
+        return out.replace(/\n{3,}/g, "\n\n").trim();
+      }
+
+      function computeCellValue(row, colKey) {
+        var origVal = row[colKey];
+        var nextVal = origVal;
+        var changed = false;
+
+        // Pattern 1: per-row transforms object keyed by control id
+        if (row.transforms && typeof row.transforms === "object") {
+          Object.keys(state).forEach(function (ctrlId) {
+            if (state[ctrlId] && row.transforms[ctrlId] && Object.prototype.hasOwnProperty.call(row.transforms[ctrlId], colKey)) {
+              nextVal = row.transforms[ctrlId][colKey];
+              changed = String(nextVal) !== String(origVal);
+            }
+          });
+        }
+
+        // Pattern 2: declarative transform_rules
+        rules.forEach(function (rule) {
+          if (rule.target_col !== colKey) return;
+          var ctrlId = rule.when_control;
+          var condMet = rule.equals !== undefined ? state[ctrlId] === rule.equals : Boolean(state[ctrlId]);
+          if (!condMet) return;
+          if (rule.value_map && Object.prototype.hasOwnProperty.call(rule.value_map, String(origVal))) {
+            nextVal = rule.value_map[String(origVal)];
+            changed = true;
+          } else if (rule.value_expr) {
+            var vars = {};
+            Object.keys(row).forEach(function (rk) {
+              var num = Number(row[rk]);
+              if (!isNaN(num)) vars[rk] = num;
+            });
+            vars.val = isNaN(Number(origVal)) ? 0 : Number(origVal);
+            Object.keys(state).forEach(function (sk) {
+              if (typeof state[sk] === "number" || typeof state[sk] === "boolean") {
+                vars[sk] = Number(state[sk]);
+              }
+            });
+            nextVal = fmtNum(evalSafeMath(rule.value_expr, vars));
+            changed = String(nextVal) !== String(origVal);
+          } else if (rule.new_value !== undefined) {
+            nextVal = rule.new_value;
+            changed = true;
+          }
+        });
+
+        return { orig: origVal, val: nextVal, changed: changed };
+      }
+
+      function refreshSim() {
+        tableEl.innerHTML = "";
+        var thead = document.createElement("thead");
+        var headTr = document.createElement("tr");
+        columns.forEach(function (c) {
+          var th = document.createElement("th");
+          th.setAttribute("scope", "col");
+          th.textContent = c.label || c.key;
+          headTr.appendChild(th);
+        });
+        thead.appendChild(headTr);
+        tableEl.appendChild(thead);
+
+        var tbody = document.createElement("tbody");
+        var changedCount = 0;
+        sampleRows.forEach(function (row) {
+          var tr = document.createElement("tr");
+          columns.forEach(function (c) {
+            var td = document.createElement("td");
+            var res = computeCellValue(row, c.key);
+            if (res.changed) {
+              changedCount++;
+              td.className = "cell-transformed";
+              var oldSp = document.createElement("span");
+              oldSp.className = "cell-old";
+              oldSp.textContent = String(res.orig !== undefined ? res.orig : "");
+              var newSp = document.createElement("span");
+              newSp.textContent = " ← " + String(res.val !== undefined ? res.val : "");
+              td.appendChild(oldSp);
+              td.appendChild(newSp);
+            } else {
+              td.textContent = String(res.val !== undefined ? res.val : "");
+            }
+            tr.appendChild(td);
+          });
+          tbody.appendChild(tr);
+        });
+        tableEl.appendChild(tbody);
+
+        if (lab.syntax_template) {
+          var codeEl = codeWrap.querySelector("code");
+          if (codeEl) codeEl.textContent = interpolateSyntax(lab.syntax_template);
+        }
+        liveNote.textContent = "הטבלה והתחביר עודכנו (" + changedCount + " תאים השתנו)";
+      }
+
+      resetBtn.addEventListener("click", function () {
+        ctrlWidgets.forEach(function (w) {
+          state[w.id] = defaults[w.id];
+          if (w.type === "toggle") w.el.checked = Boolean(defaults[w.id]);
+          else w.el.value = String(defaults[w.id]);
+        });
+        refreshSim();
+        announce("הסימולטור אופס");
+      });
+
+      refreshSim();
+    }
+
+    var labMounts = document.querySelectorAll(".lab-card[data-lab-index]");
+    labMounts.forEach(function (sec) {
+      var idx = Number(sec.getAttribute("data-lab-index"));
+      var lab = (DATA.interactive_labs || [])[idx];
+      var mount = sec.querySelector(".lab-mount");
+      if (!lab || !mount) return;
+      if (lab.type === "slider_calculator") renderSliderCalculator(mount, lab);
+      else if (lab.type === "classifier_scenarios") renderClassifierScenarios(mount, lab);
+      else if (lab.type === "table_coder_sim") renderTableCoderSim(mount, lab);
+    });
+
+    /* =====================================================================
+       6. Exam-Level Quiz Engine
+       ===================================================================== */
+    var quizData = Array.isArray(DATA.quiz) ? DATA.quiz : [];
+    var quizState = {};
+    var scoreTextEl = document.getElementById("quiz-score-text");
+    var scoreFillEl = document.getElementById("quiz-progress-fill");
+    var quizResetBtn = document.getElementById("btn-quiz-reset");
+
+    function updateQuizSummary() {
+      if (!scoreTextEl || !quizData.length) return;
+      var total = quizData.length;
+      var answered = 0;
+      var correct = 0;
+      Object.keys(quizState).forEach(function (k) {
+        answered++;
+        if (quizState[k]) correct++;
+      });
+      scoreTextEl.textContent = "נענו " + answered + " מתוך " + total + " שאלות | תשובות נכונות: " + correct + " / " + total;
+      if (scoreFillEl) {
+        scoreFillEl.style.width = ((answered / total) * 100).toFixed(1) + "%";
+      }
+    }
+
+    document.addEventListener("click", function (ev) {
+      var checkBtn = ev.target.closest("[data-quiz-check]");
+      if (!checkBtn) return;
+      var qIdx = Number(checkBtn.getAttribute("data-quiz-check"));
+      var qObj = quizData[qIdx];
+      var card = checkBtn.closest(".quiz-question-card");
+      if (!qObj || !card) return;
+
+      var selectedInput = card.querySelector('input[type="radio"]:checked');
+      var fb = card.querySelector(".quiz-feedback");
+      if (!fb) return;
+
+      if (!selectedInput) {
+        fb.className = "quiz-feedback is-visible is-wrong";
+        fb.innerHTML = "<strong>בחרו תשובה תחילה</strong> כדי לבדוק ולקבל משוב מנומק.";
+        return;
+      }
+
+      var chosenIdx = Number(selectedInput.value);
+      var correctIdx = Number(qObj.correct_index || 0);
+      var isCorrect = chosenIdx === correctIdx;
+      quizState[qIdx] = isCorrect;
+
+      card.querySelectorAll(".quiz-option-label").forEach(function (lbl) {
+        var oIdx = Number(lbl.getAttribute("data-opt-idx"));
+        lbl.classList.remove("is-selected-correct", "is-selected-wrong", "is-revealed-correct");
+        if (oIdx === chosenIdx) {
+          lbl.classList.add(isCorrect ? "is-selected-correct" : "is-selected-wrong");
+        }
+        if (!isCorrect && oIdx === correctIdx) {
+          lbl.classList.add("is-revealed-correct");
+        }
+      });
+
+      if (isCorrect) {
+        fb.className = "quiz-feedback is-visible is-ok";
+        fb.innerHTML =
+          "<div><strong>תשובה נכונה!</strong></div>" +
+          "<div>" + (qObj.correct_explanation_html || "") + "</div>";
+      } else {
+        var optObj = (qObj.options || [])[chosenIdx] || {};
+        var wrongHint = optObj.wrong_hint || "האפשרות שנבחרה אינה תואמת את ההגדרה או התנאי בשאלה.";
+        var rightOpt = (qObj.options || [])[correctIdx] || {};
+        fb.className = "quiz-feedback is-visible is-wrong";
+        fb.innerHTML =
+          "<div><strong>לא מדויק — מדוע המסיח שגוי:</strong> " + wrongHint + "</div>" +
+          '<div class="quiz-feedback-right-box"><strong>התשובה הנכונה (' +
+          (rightOpt.text || "") +
+          "):</strong> " +
+          (qObj.correct_explanation_html || "") +
+          "</div>";
+      }
+
+      updateQuizSummary();
+    });
+
+    if (quizResetBtn) {
+      quizResetBtn.addEventListener("click", function () {
+        quizState = {};
+        document.querySelectorAll(".quiz-question-card").forEach(function (card) {
+          card.querySelectorAll('input[type="radio"]').forEach(function (r) {
+            r.checked = false;
+          });
+          card.querySelectorAll(".quiz-option-label").forEach(function (lbl) {
+            lbl.classList.remove("is-selected-correct", "is-selected-wrong", "is-revealed-correct");
+          });
+          var fb = card.querySelector(".quiz-feedback");
+          if (fb) {
+            fb.className = "quiz-feedback";
+            fb.innerHTML = "";
+          }
+        });
+        updateQuizSummary();
+        announce("הבוחן אופס בהצלחה");
+      });
+    }
+
+    /* =====================================================================
+       7. Persistent localStorage Checklist Engine
+       ===================================================================== */
+    var storageKey = "z2g_checklist_" + String(DATA.lesson_slug || "guide");
+    var checkInputs = Array.prototype.slice.call(document.querySelectorAll("[data-check-input]"));
+    var checkCounter = document.getElementById("checklist-counter");
+    var checkResetBtn = document.getElementById("btn-checklist-reset");
+
+    function loadChecklistState() {
+      try {
+        var raw = window.localStorage.getItem(storageKey);
+        return raw ? JSON.parse(raw) : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveChecklistState(st) {
+      try {
+        window.localStorage.setItem(storageKey, JSON.stringify(st));
+      } catch (e) {
+        // ignore storage restrictions
+      }
+    }
+
+    var checklistState = loadChecklistState();
+
+    function syncChecklistUI() {
+      var done = 0;
+      checkInputs.forEach(function (cb) {
+        var idx = cb.getAttribute("data-check-input");
+        var isChecked = Boolean(checklistState[idx]);
+        cb.checked = isChecked;
+        var li = cb.closest(".checklist-item");
+        if (li) li.classList.toggle("is-done", isChecked);
+        if (isChecked) done++;
+      });
+      if (checkCounter) {
+        checkCounter.textContent = "הושלמו " + done + " מתוך " + checkInputs.length + " משימות";
+      }
+    }
+
+    checkInputs.forEach(function (cb) {
+      cb.addEventListener("change", function () {
+        var idx = cb.getAttribute("data-check-input");
+        checklistState[idx] = cb.checked;
+        saveChecklistState(checklistState);
+        syncChecklistUI();
+      });
+    });
+
+    if (checkResetBtn) {
+      checkResetBtn.addEventListener("click", function () {
+        checklistState = {};
+        saveChecklistState(checklistState);
+        syncChecklistUI();
+        announce("רשימת המשימות אופסה");
+      });
+    }
+
+    syncChecklistUI();
+  })();
+  {% endraw %}
+  </script>
+</body>
+</html>
