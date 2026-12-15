@@ -446,3 +446,56 @@ def test_checkpoint_resume_skips_finished_stages(tmp_path: Path, monkeypatch):
         settings_manager.set_workspace_dir(orig_ws)
         queue_worker.reload_workspace()
 
+
+def test_launcher_port_fallback_and_startup():
+    import os
+    import socket
+    import sys
+    import urllib.request
+    from app.launcher import _choose_port
+
+    # Occupy a port and verify _choose_port falls back to a free port
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.bind(("127.0.0.1", 0))
+        busy_port = s.getsockname()[1]
+        s.listen(1)
+        chosen_port, already_running = _choose_port("127.0.0.1", busy_port)
+        assert already_running is False
+        assert chosen_port != busy_port
+
+    # Launch app.launcher on a free port and verify /api/health and / respond 200
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.bind(("127.0.0.1", 0))
+        test_port = s.getsockname()[1]
+
+    env = os.environ.copy()
+    env["PORT"] = str(test_port)
+    env["Z2G_NO_BROWSER"] = "1"
+    proc = subprocess.Popen(
+        [sys.executable, "-m", "app.launcher"],
+        cwd=str(Path(__file__).resolve().parent.parent),
+        env=env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    try:
+        ready = False
+        for _ in range(40):
+            try:
+                with urllib.request.urlopen(f"http://127.0.0.1:{test_port}/api/health", timeout=1) as resp:
+                    if resp.status == 200:
+                        ready = True
+                        break
+            except Exception:
+                time.sleep(0.2)
+        assert ready, "app.launcher did not become ready in time"
+        with urllib.request.urlopen(f"http://127.0.0.1:{test_port}/", timeout=2) as resp:
+            assert resp.status == 200
+            html = resp.read().decode("utf-8")
+            assert "Zoom2Guide Lite" in html
+    finally:
+        proc.terminate()
+        proc.wait(timeout=5)
+
+
