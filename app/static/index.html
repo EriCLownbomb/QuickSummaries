@@ -243,12 +243,16 @@
           <div class="provider-fields" data-provider="gemini">
             <div class="two-col-fields">
               <div>
-                <label class="field-label" for="set-gemini-model">דגם Gemini</label>
-                <select id="set-gemini-model" class="input-control">
-                  <option value="gemini-4-hydrogen">gemini-4-hydrogen (ברירת מחדל)</option>
+                <label class="field-label" for="set-gemini-model">דגם Gemini (בחירה או הקלדה חופשית)</label>
+                <input type="text" id="set-gemini-model" class="input-control" dir="ltr" list="gemini-model-presets" placeholder="gemini-2.5-flash">
+                <datalist id="gemini-model-presets">
+                  <option value="gemini-2.5-flash">gemini-2.5-flash (מומלץ ל-Free Tier)</option>
+                  <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (חסכוני ומהיר)</option>
+                  <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+                  <option value="gemini-4-hydrogen">gemini-4-hydrogen</option>
                   <option value="gemini-3.8-flash">gemini-3.8-flash</option>
                   <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
-                </select>
+                </datalist>
               </div>
               <div>
                 <label class="field-label" for="set-gemini-key">מפתח Gemini API <span class="key-badge" id="badge-gemini-key"></span></label>

@@ -154,18 +154,9 @@
     syncProviderPanels(s.ai_provider || "gemini");
     $("set-rpm-delay").value = String(s.rpm_delay_seconds !== undefined ? s.rpm_delay_seconds : 15);
 
-    var gemSel = $("set-gemini-model");
-    if (gemSel) {
-      var found = Array.prototype.some.call(gemSel.options, function (o) {
-        return o.value === s.gemini_model;
-      });
-      if (!found && s.gemini_model) {
-        var opt = document.createElement("option");
-        opt.value = s.gemini_model;
-        opt.textContent = s.gemini_model;
-        gemSel.appendChild(opt);
-      }
-      gemSel.value = s.gemini_model || "gemini-4-hydrogen";
+    var gemInput = $("set-gemini-model");
+    if (gemInput) {
+      gemInput.value = s.gemini_model || "gemini-2.5-flash";
     }
 
     $("badge-gemini-key").textContent = s.has_gemini_key ? "✓ שמור" : "(חסר)";

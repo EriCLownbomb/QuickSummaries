@@ -197,6 +197,31 @@ def _extract_retry_after(exc: Exception) -> float | None:
     return None
 
 
+def _is_zero_quota_error(exc: Exception) -> bool:
+    msg = str(exc).lower()
+    return (
+        "limit: 0" in msg
+        or "limit=0" in msg
+        or "quota_limit_value: 0" in msg
+        or ("free_tier" in msg and "0" in msg and "quota" in msg)
+    )
+
+
+def _is_tpm_too_large_error(exc: Exception) -> bool:
+    msg = str(exc).lower()
+    return (
+        "request too large" in msg
+        or "tokens per minute" in msg
+        or "tpm" in msg
+        or "context_length_exceeded" in msg
+    )
+
+
+def _short_err(exc: Exception, max_len: int = 240) -> str:
+    s = re.sub(r"\s+", " ", str(exc)).strip()
+    return s if len(s) <= max_len else s[:max_len] + "..."
+
+
 def _run_with_backoff(
     fn: Callable[[], tuple[str, int, int]],
     status_cb: Callable[[str], None] | None = None,
@@ -210,12 +235,31 @@ def _run_with_backoff(
         except Exception as exc:
             last_exc = exc
             if not _is_rate_limit_error(exc):
-                raise AIGenerationError(f"שגיאה בקריאה לספק ה-AI: {exc}") from exc
+                raise AIGenerationError(f"שגיאה בקריאה לספק ה-AI: {_short_err(exc)}") from exc
+
+            # Fast-fail when the model literally has 0 free-tier quota (retrying won't help)
+            if _is_zero_quota_error(exc):
+                raise QuotaExceededError(
+                    "למודל שנבחר אין מכסה חינמית פעילה במפתח ה-API (limit: 0). "
+                    "החליפו בהגדרות למודל חינמי פעיל (למשל gemini-2.5-flash או gemini-2.5-flash-lite), "
+                    "או לחצו 'פרומפט ו-JSON ידני' לעבודה ב-0 טוקנים. "
+                    f"פרטי הספק: {_short_err(exc)}"
+                ) from exc
+
+            # Fast-fail when a single lecture exceeds the provider's per-minute token cap (TPM)
+            if _is_tpm_too_large_error(exc):
+                raise QuotaExceededError(
+                    "התמליל של ההרצאה חורג ממגבלת הטוקנים לדקה (TPM) של המודל שנבחר. "
+                    "עברו למודל עם מכסת TPM גבוהה יותר (כגון gemini-2.5-flash) או השתמשו ב'פרומפט ו-JSON ידני' (0 טוקנים). "
+                    f"פרטי הספק: {_short_err(exc)}"
+                ) from exc
 
             if attempt >= len(delays):
                 raise QuotaExceededError(
                     f"חריגה ממגבלת הקצב/מכסה של ספק ה-AI (HTTP 429) לאחר {len(delays)} ניסיונות חוזרים. "
-                    "ניתן להמתין וללחוץ 'המשך מהנקודה שבה נעצר' בלי לאבד טוקנים קודמים."
+                    "ניתן להמתין וללחוץ 'המשך מהנקודה שבה נעצר' בלי לאבד טוקנים קודמים, "
+                    "או להשתמש ב'פרומפט ו-JSON ידני'. "
+                    f"פרטי הספק: {_short_err(exc)}"
                 ) from exc
 
             wait_sec = _extract_retry_after(exc) or delays[attempt]
