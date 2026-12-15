@@ -212,6 +212,8 @@ def _split_audio_chunks(audio_path: Path, chunk_seconds: int = 2400) -> list[Pat
         ],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         check=False,
     )
     chunks = sorted(tmp_dir.glob("chunk_*.mp3"))

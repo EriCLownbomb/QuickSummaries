@@ -1,7 +1,11 @@
 @echo off
 setlocal
 
-cd /d "%~dp0"
+set "PYTHONUTF8=1"
+set "PYTHONIOENCODING=utf-8"
+
+pushd "%~dp0" >nul 2>&1
+if errorlevel 1 cd /d "%~dp0"
 
 echo ============================================================
 echo   Zoom2Guide Lite - Local Study Guide Generator
@@ -99,4 +103,5 @@ pause
 exit /b 1
 
 :done
+popd >nul 2>&1
 endlocal

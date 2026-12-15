@@ -48,8 +48,13 @@ def _is_zoom2guide_running(host: str, port: int) -> bool:
 
 
 def _is_port_free(host: str, port: int) -> bool:
+    # First probe if anything is already listening on (host, port)
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        probe.settimeout(0.3)
+        if probe.connect_ex((host, port)) == 0:
+            return False
+    # Verify we can bind without SO_REUSEADDR (which allows port hijacking on Windows)
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
-        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         try:
             sock.bind((host, port))
             return True
@@ -93,6 +98,14 @@ def _open_browser_when_ready(host: str, port: int, timeout_sec: float = 30.0) ->
 def main() -> int:
     os.chdir(PROJECT_ROOT)
     _ensure_env_file()
+    try:
+        from dotenv import load_dotenv  # type: ignore
+
+        env_path = PROJECT_ROOT / ".env"
+        if env_path.exists():
+            load_dotenv(env_path, override=False)
+    except ImportError:
+        pass
     _check_ffmpeg_notice()
 
     host = os.getenv("HOST", "127.0.0.1").strip() or "127.0.0.1"

@@ -41,6 +41,8 @@ def check_ffmpeg() -> dict[str, Any]:
             [path, "-version"],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=5,
             check=False,
         )
@@ -152,6 +154,8 @@ def probe_audio_duration(audio_path: Path) -> float | None:
                 ],
                 capture_output=True,
                 text=True,
+                encoding="utf-8",
+                errors="replace",
                 timeout=10,
                 check=False,
             )
@@ -168,6 +172,8 @@ def probe_audio_duration(audio_path: Path) -> float | None:
                 [ffmpeg, "-i", str(audio_path)],
                 capture_output=True,
                 text=True,
+                encoding="utf-8",
+                errors="replace",
                 timeout=10,
                 check=False,
             )
@@ -239,7 +245,14 @@ def compress_audio_ffmpeg(
                 ]
             )
         cmd.append(str(tmp_out))
-        return subprocess.run(cmd, capture_output=True, text=True, check=False)
+        return subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+        )
 
     try:
         if progress_cb:
