@@ -102,6 +102,63 @@ def format_mmss(seconds: float | None) -> str:
     return f"{mins:02d}:{secs:02d}"
 
 
+def decode_audio_16k_mono(audio_path: Path, sampling_rate: int = 16000):
+    """
+    Decode audio to a 16kHz mono float32 NumPy array without calling
+    faster_whisper.audio.decode_audio (which passes metadata_errors='ignore'
+    to av.open() and crashes on PyAV >= 16).
+    Uses ffmpeg pipe when available, with a clean PyAV fallback.
+    """
+    import numpy as np  # type: ignore
+
+    ffmpeg = shutil.which("ffmpeg")
+    if ffmpeg:
+        cmd = [
+            ffmpeg,
+            "-nostdin",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-threads",
+            "0",
+            "-i",
+            str(audio_path),
+            "-f",
+            "f32le",
+            "-ac",
+            "1",
+            "-acodec",
+            "pcm_f32le",
+            "-ar",
+            str(sampling_rate),
+            "-",
+        ]
+        proc = subprocess.run(cmd, capture_output=True, check=False)
+        if proc.returncode == 0 and proc.stdout:
+            return np.frombuffer(proc.stdout, dtype=np.float32).copy()
+
+    # Fallback: PyAV without the removed metadata_errors kwarg
+    import av  # type: ignore
+
+    resampler = av.audio.resampler.AudioResampler(
+        format="s16",
+        layout="mono",
+        rate=sampling_rate,
+    )
+    chunks: list[bytes] = []
+    with av.open(str(audio_path), mode="r") as container:
+        for frame in container.decode(audio=0):
+            for resampled in resampler.resample(frame):
+                chunks.append(resampled.to_ndarray().tobytes())
+        for resampled in resampler.resample(None):
+            chunks.append(resampled.to_ndarray().tobytes())
+
+    if not chunks:
+        return np.zeros(0, dtype=np.float32)
+    pcm_s16 = np.frombuffer(b"".join(chunks), dtype=np.int16)
+    return pcm_s16.astype(np.float32) / 32768.0
+
+
 def transcribe_local(
     audio_path: Path,
     *,
@@ -133,10 +190,11 @@ def transcribe_local(
         )
 
     model = _get_whisper_model(model_name, device, compute_type)
-    total_duration = probe_audio_duration(audio_path) or 0.0
+    audio_array = decode_audio_16k_mono(audio_path, sampling_rate=16000)
+    total_duration = (len(audio_array) / 16000.0) if len(audio_array) > 0 else (probe_audio_duration(audio_path) or 0.0)
 
     segments, info = model.transcribe(
-        str(audio_path),
+        audio_array,
         language=language or "he",
         beam_size=5,
         vad_filter=True,

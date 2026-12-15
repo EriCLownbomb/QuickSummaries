@@ -499,3 +499,43 @@ def test_launcher_port_fallback_and_startup():
         proc.wait(timeout=5)
 
 
+def test_decode_audio_16k_mono_ffmpeg_and_pyav_fallback(tmp_path: Path, monkeypatch):
+    import shutil
+    import numpy as np
+    from app import transcriber
+
+    if not shutil.which("ffmpeg"):
+        pytest.skip("ffmpeg not installed")
+
+    mp3 = tmp_path / "tone.mp3"
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=frequency=440:sample_rate=16000:duration=1",
+            "-ac",
+            "1",
+            "-b:a",
+            "32k",
+            str(mp3),
+        ],
+        check=True,
+        capture_output=True,
+    )
+
+    # Path 1: ffmpeg pipe decode
+    arr_ff = transcriber.decode_audio_16k_mono(mp3)
+    assert arr_ff.dtype == np.float32
+    assert 14000 <= len(arr_ff) <= 18000
+
+    # Path 2: PyAV fallback (must not pass metadata_errors='ignore' on PyAV >= 16)
+    monkeypatch.setattr(transcriber.shutil, "which", lambda _cmd: None)
+    arr_av = transcriber.decode_audio_16k_mono(mp3)
+    assert arr_av.dtype == np.float32
+    assert 14000 <= len(arr_av) <= 18000
+
+
+
