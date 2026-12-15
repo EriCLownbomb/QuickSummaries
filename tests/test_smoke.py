@@ -538,4 +538,51 @@ def test_decode_audio_16k_mono_ffmpeg_and_pyav_fallback(tmp_path: Path, monkeypa
     assert 14000 <= len(arr_av) <= 18000
 
 
+def test_transcribe_local_cuda_dll_fallback_to_cpu(tmp_path: Path, monkeypatch):
+    import types
+    import numpy as np
+    from app import transcriber
+
+    dummy_audio = tmp_path / "dummy.mp3"
+    dummy_audio.write_bytes(b"fake")
+
+    monkeypatch.setattr(
+        transcriber,
+        "detect_whisper_runtime",
+        lambda: {
+            "available": True,
+            "cuda_available": True,
+            "cuda_device_count": 1,
+            "device": "cuda",
+            "compute_type": "float16",
+            "cuda_note": "",
+        },
+    )
+    monkeypatch.setattr(transcriber, "decode_audio_16k_mono", lambda _p, sampling_rate=16000: np.zeros(16000, dtype=np.float32))
+
+    calls: list[tuple[str, str]] = []
+
+    class FakeCudaModel:
+        def transcribe(self, *_args, **_kwargs):
+            raise RuntimeError("Library cublas64_12.dll is not found or cannot be loaded")
+
+    class FakeCpuModel:
+        def transcribe(self, *_args, **_kwargs):
+            seg = types.SimpleNamespace(start=0.0, end=1.0, text="שלום מהרצאה")
+            info = types.SimpleNamespace(duration=1.0)
+            return [seg], info
+
+    def fake_get_model(_name: str, device: str, compute_type: str):
+        calls.append((device, compute_type))
+        return FakeCudaModel() if device == "cuda" else FakeCpuModel()
+
+    monkeypatch.setattr(transcriber, "_get_whisper_model", fake_get_model)
+
+    text, dur = transcriber.transcribe_local(dummy_audio)
+    assert calls == [("cuda", "float16"), ("cpu", "int8")]
+    assert "שלום מהרצאה" in text
+    assert dur == 1.0
+
+
+
 

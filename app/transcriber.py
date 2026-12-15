@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import ctypes
 import importlib.util
 import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -45,6 +47,73 @@ _REPEATED_PHRASE_RE = re.compile(
 )
 
 
+_DLL_DIR_HANDLES: list[Any] = []
+_NVIDIA_DLLS_REGISTERED = False
+
+
+def _register_nvidia_dll_dirs() -> None:
+    """Register nvidia/*/bin DLL folders from site-packages on Windows if installed."""
+    global _NVIDIA_DLLS_REGISTERED
+    if _NVIDIA_DLLS_REGISTERED or sys.platform != "win32":
+        return
+    _NVIDIA_DLLS_REGISTERED = True
+
+    add_dll_dir = getattr(os, "add_dll_directory", None)
+    candidate_roots = [Path(p) for p in sys.path if p]
+    seen: set[str] = set()
+    for root in candidate_roots:
+        nvidia_dir = root / "nvidia"
+        if not nvidia_dir.is_dir():
+            continue
+        for bin_dir in nvidia_dir.glob("*/bin"):
+            if bin_dir.is_dir():
+                b_str = str(bin_dir.resolve())
+                if b_str in seen:
+                    continue
+                seen.add(b_str)
+                if add_dll_dir is not None:
+                    try:
+                        _DLL_DIR_HANDLES.append(add_dll_dir(b_str))
+                    except OSError:
+                        pass
+                if b_str not in os.environ.get("PATH", ""):
+                    os.environ["PATH"] = b_str + os.pathsep + os.environ.get("PATH", "")
+
+
+def _cuda_libraries_loadable() -> bool:
+    """Verify CUDA 12 cuBLAS shared library is actually loadable before choosing GPU."""
+    _register_nvidia_dll_dirs()
+    if sys.platform == "win32":
+        for dll_name in ("cublas64_12.dll",):
+            try:
+                ctypes.WinDLL(dll_name)
+            except OSError:
+                return False
+        return True
+    try:
+        ctypes.CDLL("libcublas.so.12")
+        return True
+    except OSError:
+        return False
+
+
+def _is_cuda_runtime_error(exc: Exception) -> bool:
+    msg = str(exc).lower()
+    return any(
+        tok in msg
+        for tok in (
+            "cublas",
+            "cudnn",
+            "cudart",
+            "cuda",
+            "nvcuda",
+            ".dll",
+            "out of memory",
+            "float16",
+        )
+    )
+
+
 def detect_whisper_runtime() -> dict[str, Any]:
     """Inspect faster-whisper and ctranslate2 CUDA/CPU availability safely."""
     fw_spec = importlib.util.find_spec("faster_whisper")
@@ -53,12 +122,21 @@ def detect_whisper_runtime() -> dict[str, Any]:
 
     cuda_available = False
     cuda_count = 0
+    cuda_note = ""
     if ct2_spec is not None:
         try:
             import ctranslate2  # type: ignore
 
             cuda_count = int(ctranslate2.get_cuda_device_count())
-            cuda_available = cuda_count > 0
+            if cuda_count > 0:
+                if _cuda_libraries_loadable():
+                    cuda_available = True
+                else:
+                    cuda_available = False
+                    cuda_note = (
+                        "זוהה כרטיס NVIDIA אך חסרות ספריות CUDA 12 (cublas64_12.dll) — "
+                        "עובר אוטומטית לתמלול על CPU (int8)."
+                    )
         except Exception:
             cuda_available = False
             cuda_count = 0
@@ -71,6 +149,7 @@ def detect_whisper_runtime() -> dict[str, Any]:
         "cuda_device_count": cuda_count,
         "device": device,
         "compute_type": compute_type,
+        "cuda_note": cuda_note,
     }
 
 
@@ -168,7 +247,7 @@ def transcribe_local(
 ) -> tuple[str, float]:
     """
     Transcribe audio locally 100% free via faster-whisper + Silero VAD.
-    Auto-detects CUDA float16 and falls back to CPU int8.
+    Auto-detects CUDA float16 and falls back seamlessly to CPU int8 if CUDA DLLs are missing.
     """
     runtime = detect_whisper_runtime()
     if not runtime["available"]:
@@ -176,73 +255,88 @@ def transcribe_local(
             "faster-whisper לא מותקן. הריצו: pip install faster-whisper (או בחרו במנוע Groq Whisper בהגדרות)."
         )
 
-    device = runtime["device"]
-    compute_type = runtime["compute_type"]
-
-    if progress_cb:
-        dev_label = "GPU (CUDA float16)" if device == "cuda" else "CPU (int8)"
-        progress_cb(
-            {
-                "stage": "transcribing",
-                "progress": 5.0,
-                "message": f"טוען מודל תמלול מקומי ({model_name}) על {dev_label}...",
-            }
-        )
-
-    model = _get_whisper_model(model_name, device, compute_type)
     audio_array = decode_audio_16k_mono(audio_path, sampling_rate=16000)
     total_duration = (len(audio_array) / 16000.0) if len(audio_array) > 0 else (probe_audio_duration(audio_path) or 0.0)
 
-    segments, info = model.transcribe(
-        audio_array,
-        language=language or "he",
-        beam_size=5,
-        vad_filter=True,
-        vad_parameters={"min_silence_duration_ms": 600},
-        condition_on_previous_text=False,
-    )
-
-    detected_duration = float(getattr(info, "duration", 0.0) or total_duration or 0.0)
-    lines: list[str] = []
-    last_emit = 0.0
-
-    for seg in segments:
-        txt = (getattr(seg, "text", "") or "").strip()
-        start = float(getattr(seg, "start", 0.0) or 0.0)
-        end = float(getattr(seg, "end", start) or start)
-        if txt:
-            lines.append(f"[{format_mmss(start)}] {txt}")
-
-        now = time.monotonic()
-        if progress_cb and (now - last_emit >= 0.5):
-            last_emit = now
-            pct = min(98.0, (end / detected_duration * 100.0)) if detected_duration > 0 else 50.0
+    def _run_on(device: str, compute_type: str) -> tuple[str, float]:
+        if progress_cb:
+            dev_label = "GPU (CUDA float16)" if device == "cuda" else "CPU (int8)"
             progress_cb(
                 {
                     "stage": "transcribing",
-                    "progress": round(pct, 1),
-                    "current_sec": end,
-                    "total_sec": detected_duration,
-                    "message": (
-                        f"מתמלל מקומית: {format_mmss(end)} / {format_mmss(detected_duration)}"
-                        if detected_duration > 0
-                        else f"מתמלל מקומית: {format_mmss(end)}"
-                    ),
+                    "progress": 5.0,
+                    "message": f"טוען מודל תמלול מקומי ({model_name}) על {dev_label}...",
                 }
             )
 
-    raw_transcript = "\n".join(lines)
-    if progress_cb:
-        progress_cb(
-            {
-                "stage": "transcribing",
-                "progress": 100.0,
-                "current_sec": detected_duration,
-                "total_sec": detected_duration,
-                "message": "התמלול המקומי הושלם — מנקה ומאחד טקסט...",
-            }
+        model = _get_whisper_model(model_name, device, compute_type)
+        segments, info = model.transcribe(
+            audio_array,
+            language=language or "he",
+            beam_size=5,
+            vad_filter=True,
+            vad_parameters={"min_silence_duration_ms": 600},
+            condition_on_previous_text=False,
         )
-    return raw_transcript, detected_duration
+
+        detected_duration = float(getattr(info, "duration", 0.0) or total_duration or 0.0)
+        lines: list[str] = []
+        last_emit = 0.0
+
+        for seg in segments:
+            txt = (getattr(seg, "text", "") or "").strip()
+            start = float(getattr(seg, "start", 0.0) or 0.0)
+            end = float(getattr(seg, "end", start) or start)
+            if txt:
+                lines.append(f"[{format_mmss(start)}] {txt}")
+
+            now = time.monotonic()
+            if progress_cb and (now - last_emit >= 0.5):
+                last_emit = now
+                pct = min(98.0, (end / detected_duration * 100.0)) if detected_duration > 0 else 50.0
+                progress_cb(
+                    {
+                        "stage": "transcribing",
+                        "progress": round(pct, 1),
+                        "current_sec": end,
+                        "total_sec": detected_duration,
+                        "message": (
+                            f"מתמלל מקומית ({dev_label}): {format_mmss(end)} / {format_mmss(detected_duration)}"
+                            if detected_duration > 0
+                            else f"מתמלל מקומית ({dev_label}): {format_mmss(end)}"
+                        ),
+                    }
+                )
+
+        raw_transcript = "\n".join(lines)
+        if progress_cb:
+            progress_cb(
+                {
+                    "stage": "transcribing",
+                    "progress": 100.0,
+                    "current_sec": detected_duration,
+                    "total_sec": detected_duration,
+                    "message": "התמלול המקומי הושלם — מנקה ומאחד טקסט...",
+                }
+            )
+        return raw_transcript, detected_duration
+
+    device = runtime["device"]
+    compute_type = runtime["compute_type"]
+    try:
+        return _run_on(device, compute_type)
+    except Exception as exc:
+        if device == "cuda" and _is_cuda_runtime_error(exc):
+            if progress_cb:
+                progress_cb(
+                    {
+                        "stage": "transcribing",
+                        "progress": 5.0,
+                        "message": "ספריות CUDA 12 (cublas64_12.dll) לא זמינות — עובר אוטומטית לתמלול על CPU (int8)...",
+                    }
+                )
+            return _run_on("cpu", "int8")
+        raise
 
 
 def _split_audio_chunks(audio_path: Path, chunk_seconds: int = 2400) -> list[Path]:
